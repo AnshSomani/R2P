@@ -2,7 +2,7 @@
 
 > **Transform any PDF resume into a responsive, standalone developer portfolio website with zero manual data entry.**
 
-Built for the **Work2Hire Full Stack Technical Screening Assessment**, **Resume2Portfolio** takes an uploaded PDF resume, extracts raw text in-memory, maps it into a strict JSON profile schema using **Google Gemini 3.5 Flash Lite** (with a built-in deterministic regex/heuristic fallback parser when no API key is configured), renders a live desktop/mobile preview, and exports a completely self-contained `.html` portfolio ready to host anywhere.
+**Resume2Portfolio** is a full-stack web application that takes an uploaded PDF resume, extracts raw text in-memory, maps it into a strict JSON profile schema using **Google Gemini 3.5 Flash Lite** (with a built-in deterministic regex/heuristic fallback parser when no API key is configured), renders a live desktop/mobile preview, and exports a completely self-contained `.html` portfolio ready to host anywhere.
 
 ---
 
