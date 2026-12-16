@@ -142,7 +142,11 @@ ${resumeText}
 """`;
 
   const result = await model.generateContent(prompt);
-  const responseText = result.response.text();
-  const parsed = JSON.parse(responseText);
+  const rawText = result.response.text() || '';
+  const cleanedJson = rawText
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  const parsed = JSON.parse(cleanedJson);
   return normalizePortfolioData(parsed);
 }

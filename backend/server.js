@@ -48,10 +48,20 @@ async function processResumeBuffer(buffer) {
       data = await extractWithGemini(text, apiKey);
       extractionMethod = 'gemini-2.5-flash';
     } catch (err) {
-      console.warn('[Gemini Fallback] Gemini extraction failed, falling back to heuristic parser:', err.message);
+      const status = err?.status ? ` (${err.status})` : '';
+      const reason = err?.message || 'Unknown Gemini API error';
+      console.warn(`[Gemini Fallback] Gemini extraction failed${status}:`, reason);
       data = extractWithFallback(text);
       extractionMethod = 'fallback';
-      warning = 'Gemini API call failed; used built-in heuristic parser instead.';
+      if (err?.status === 403 || /billing|free tier/i.test(reason)) {
+        warning = 'Gemini API returned 403 (free tier unavailable / billing required for this API key); used built-in heuristic parser instead.';
+      } else if (err?.status === 400 || err?.status === 401 || /API_KEY_INVALID|API key not valid/i.test(reason)) {
+        warning = 'Gemini API key is invalid or unauthorized; used built-in heuristic parser instead.';
+      } else if (err?.status === 429) {
+        warning = 'Gemini API rate limit or quota exceeded; used built-in heuristic parser instead.';
+      } else {
+        warning = `Gemini API error${status}: ${reason.slice(0, 140)} — used built-in heuristic parser instead.`;
+      }
     }
   } else {
     data = extractWithFallback(text);
@@ -104,7 +114,7 @@ app.post('/api/parse-resume', (req, res) => {
 
 app.post('/api/sample-resume', async (_req, res) => {
   try {
-    const samplePath = path.resolve(__dirname, '..', 'sample-data', 'alex_sharma_sample_resume.pdf');
+    const samplePath = path.resolve(__dirname, '..', 'sample-data', 'akhil_sharma_sample_resume.pdf');
     const buffer = await fs.readFile(samplePath);
     const result = await processResumeBuffer(buffer);
     return res.json(result);

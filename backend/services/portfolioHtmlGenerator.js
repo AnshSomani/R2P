@@ -43,7 +43,7 @@ export function generatePortfolioHtml(data) {
     hasProjects ? { id: 'projects', label: 'Projects' } : null,
     hasSkills ? { id: 'skills', label: 'Skills' } : null,
     hasEducation ? { id: 'education', label: 'Education' } : null,
-    hasCerts ? { id: 'certifications', label: 'Achievements' } : null,
+    hasCerts ? { id: 'achievements', label: 'Achievements' } : null,
   ].filter(Boolean);
 
   const contactChips = [
@@ -200,7 +200,7 @@ export function generatePortfolioHtml(data) {
 
   const certsHtml = hasCerts
     ? `
-    <section id="certifications" class="section">
+    <section id="achievements" class="section">
       <div class="section-header">
         <span class="section-kicker">Recognition</span>
         <h2>Certifications &amp; Achievements</h2>
@@ -338,6 +338,7 @@ export function generatePortfolioHtml(data) {
     .hero {
       padding: 72px 0 48px;
       border-bottom: 1px solid var(--border);
+      scroll-margin-top: 80px;
     }
     .hero-eyebrow {
       display: inline-block;
@@ -400,6 +401,7 @@ export function generatePortfolioHtml(data) {
     .section {
       padding: 56px 0;
       border-bottom: 1px solid var(--border);
+      scroll-margin-top: 80px;
       animation: fadeUp 0.5s ease both;
     }
     .section-header { margin-bottom: 28px; }
@@ -597,6 +599,22 @@ export function generatePortfolioHtml(data) {
         root.setAttribute('data-theme', next);
         localStorage.setItem('r2p-theme', next);
         syncLabel();
+      });
+
+      document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
+        anchor.addEventListener('click', function (e) {
+          const href = anchor.getAttribute('href');
+          if (!href || href === '#') {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            return;
+          }
+          const target = document.getElementById(href.slice(1));
+          if (target) {
+            e.preventDefault();
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
       });
     })();
   </script>

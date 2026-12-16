@@ -2,24 +2,34 @@ import { normalizePortfolioData } from './schemaNormalizer.js';
 
 const SECTION_PATTERNS = [
   { key: 'about', regex: /^(summary|professional summary|about|about me|profile|objective|career objective)\b[:\-]?$/i },
-  { key: 'experience', regex: /^(experience|work experience|professional experience|employment|employment history|internships?)\b[:\-]?$/i },
+  {
+    key: 'experience',
+    regex: /^(experience|work experience|professional experience|employment|employment history|internships?|leadership|leadership & involvement|positions of responsibility)\b[:\-]?$/i,
+  },
   { key: 'education', regex: /^(education|academic background|academics|qualifications)\b[:\-]?$/i },
   { key: 'skills', regex: /^(skills|technical skills|core competencies|technologies|tech stack|tools & technologies)\b[:\-]?$/i },
   { key: 'projects', regex: /^(projects|personal projects|key projects|selected projects|academic projects)\b[:\-]?$/i },
   {
     key: 'certifications',
-    regex: /^(certifications?|achievements?|awards?|honors?|certifications? & achievements?|licenses? & certifications?)\b[:\-]?$/i,
+    regex: /^(certifications?|achievements?|awards?|honors?|certifications? & achievements?|licenses? & certifications?|honors? & awards?)\b[:\-]?$/i,
   },
 ];
+
+const BULLET_PREFIX_REGEX = /^[•\-*▪◦●‣–]\s*/;
 
 const DATE_RANGE_REGEX =
   /((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|(?:19|20)\d{2})\s*(?:-|–|—|to)\s*((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|(?:19|20)\d{2}|Present|Current|Now)/i;
 
 const SINGLE_DATE_REGEX = /((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|(?:19|20)\d{2})/i;
 
+function isAllCapsSubheader(line) {
+  const cleaned = line.replace(/[&/,\-\s]/g, '');
+  return cleaned.length >= 4 && cleaned.length <= 40 && line === line.toUpperCase() && !/\d/.test(line);
+}
+
 function matchSectionHeader(line) {
   const cleaned = line.replace(/[|_•·]/g, '').trim();
-  if (!cleaned || cleaned.length > 48) return null;
+  if (!cleaned || cleaned.length > 52) return null;
   for (const { key, regex } of SECTION_PATTERNS) {
     if (regex.test(cleaned)) return key;
   }
@@ -28,16 +38,13 @@ function matchSectionHeader(line) {
 
 function extractContactInfo(headerLines, fullText) {
   const emailMatch = fullText.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
-  const phoneMatch = fullText.match(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)\d{3}[\s.-]?\d{4}/);
+  const phoneMatch = fullText.match(/(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,3}\)?[\s.-]?)\d{3,5}[\s.-]?\d{4,5}/);
   const githubMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?github\.com\/[a-zA-Z0-9_-]+/i);
   const linkedinMatch = fullText.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[a-zA-Z0-9_-]+/i);
 
-  // Look for personal website URLs excluding github/linkedin/email domains
   const urlMatches = fullText.match(/https?:\/\/[^\s|,;)]+/gi) || [];
-  const website =
-    urlMatches.find((u) => !/github\.com|linkedin\.com/i.test(u)) || '';
+  const website = urlMatches.find((u) => !/github\.com|linkedin\.com/i.test(u)) || '';
 
-  // Heuristic for location in top header lines (e.g., "Bengaluru, India" or "San Francisco, CA")
   let location = '';
   const headerBlob = headerLines.join(' | ');
   const locationMatch = headerBlob.match(
@@ -67,7 +74,7 @@ function splitOutsideParens(str) {
 function parseSkillsSection(lines) {
   const groups = [];
   for (const line of lines) {
-    const clean = line.replace(/^[•\-*]\s*/, '').trim();
+    const clean = line.replace(BULLET_PREFIX_REGEX, '').trim();
     if (!clean) continue;
     const colonIdx = clean.indexOf(':');
     if (colonIdx > 0 && colonIdx < 32) {
@@ -93,21 +100,22 @@ function parseExperienceSection(lines) {
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (!line) continue;
+    if (!line || isAllCapsSubheader(line)) continue;
 
-    const isBullet = /^[•\-*▪◦]/.test(line);
+    const isBullet = BULLET_PREFIX_REGEX.test(line);
     if (isBullet && current) {
-      current.highlights.push(line.replace(/^[•\-*▪◦]\s*/, '').trim());
+      current.highlights.push(line.replace(BULLET_PREFIX_REGEX, '').trim());
       continue;
     }
 
     const dateMatch = line.match(DATE_RANGE_REGEX);
-    if (dateMatch || (!current && line.length < 100)) {
+    const hasHeaderSep = /\s(?:\||@|—|–|\bat\b)\s/i.test(line);
+
+    if (dateMatch || (!current && line.length < 100) || (hasHeaderSep && line.length < 100 && !/[.!?]$/.test(line))) {
       if (current) entries.push(current);
       const duration = dateMatch ? dateMatch[0].trim() : '';
       const withoutDate = dateMatch ? line.replace(dateMatch[0], '').replace(/[|•·,]+$/, '').trim() : line;
 
-      // Try splitting "Role | Company" or "Role - Company" or "Role at Company"
       let role = withoutDate;
       let company = '';
       const sepMatch = withoutDate.match(/^(.+?)\s*(?:\||@|—|–|\bat\b)\s*(.+)$/i);
@@ -118,8 +126,12 @@ function parseExperienceSection(lines) {
       current = { role, company, duration, highlights: [] };
     } else if (current && !current.company && line.length < 70 && current.highlights.length === 0) {
       current.company = line;
+    } else if (current && current.highlights.length > 0) {
+      // Wrapped continuation of the previous bullet highlight
+      const lastIdx = current.highlights.length - 1;
+      current.highlights[lastIdx] = `${current.highlights[lastIdx]} ${line}`;
     } else if (current) {
-      current.highlights.push(line.replace(/^[•\-*▪◦]\s*/, '').trim());
+      current.highlights.push(line);
     }
   }
   if (current) entries.push(current);
@@ -132,7 +144,7 @@ function parseEducationSection(lines) {
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (!line) continue;
+    if (!line || isAllCapsSubheader(line)) continue;
 
     const gpaMatch = line.match(/(?:CGPA|GPA|Grade|Percentage)[:\s]*([0-9.]+\s*(?:\/\s*[0-9.]+|%)?)/i);
     const dateMatch = line.match(DATE_RANGE_REGEX) || line.match(SINGLE_DATE_REGEX);
@@ -181,18 +193,25 @@ function parseProjectsSection(lines) {
 
   for (const rawLine of lines) {
     const line = rawLine.trim();
-    if (!line) continue;
+    if (!line || isAllCapsSubheader(line)) continue;
 
-    const isBullet = /^[•\-*▪◦]/.test(line);
+    const isBullet = BULLET_PREFIX_REGEX.test(line);
     const urlMatches = line.match(/https?:\/\/[^\s|,;)]+/gi) || [];
     const repoUrl = urlMatches.find((u) => /github\.com|gitlab\.com|bitbucket\.org/i.test(u)) || '';
     const liveUrl = urlMatches.find((u) => u !== repoUrl) || '';
 
-    if (!isBullet && (!current || current.description)) {
+    const withoutUrls = urlMatches.reduce((acc, u) => acc.replace(u, ''), line).replace(/[|]+$/, '').trim();
+    const hasTitlePipe = !isBullet && /\s(?:\||—|–)\s/.test(withoutUrls) && withoutUrls.length < 110;
+    const isShortTitle =
+      !isBullet &&
+      withoutUrls.length > 0 &&
+      withoutUrls.length < 55 &&
+      !/[.!?]$/.test(withoutUrls) &&
+      (!current || Boolean(current.description));
+
+    if (!current || hasTitlePipe || isShortTitle) {
       if (current) projects.push(current);
-      // Format: "Project Name | Tech1, Tech2" or "Project Name — Tech1, Tech2"
-      const cleaned = urlMatches.reduce((acc, u) => acc.replace(u, ''), line).replace(/[|]+$/, '').trim();
-      const parts = cleaned.split(/\s*(?:\||—|–)\s*/);
+      const parts = withoutUrls.split(/\s*(?:\||—|–)\s*/);
       const title = parts[0].trim();
       const techStack =
         parts.length > 1
@@ -202,15 +221,16 @@ function parseProjectsSection(lines) {
               .filter(Boolean)
           : [];
       current = { title, description: '', techStack, liveUrl, repoUrl };
-    } else if (current) {
+    } else {
       if (repoUrl && !current.repoUrl) current.repoUrl = repoUrl;
       if (liveUrl && !current.liveUrl) current.liveUrl = liveUrl;
-      let cleanDesc = line.replace(/^[•\-*▪◦]\s*/, '').trim();
+      let cleanDesc = line.replace(BULLET_PREFIX_REGEX, '').trim();
       for (const u of urlMatches) {
         cleanDesc = cleanDesc.replace(u, '');
       }
       cleanDesc = cleanDesc.replace(/^[|\s]+|[|\s]+$/g, '').trim();
       if (!cleanDesc) continue;
+
       const techMatch = cleanDesc.match(/^(?:Tech Stack|Technologies|Built with)[:\s]+(.+)$/i);
       if (techMatch) {
         current.techStack.push(
@@ -229,21 +249,36 @@ function parseProjectsSection(lines) {
 }
 
 function parseCertificationsSection(lines) {
-  return lines
-    .map((raw) => raw.replace(/^[•\-*▪◦]\s*/, '').trim())
-    .filter(Boolean)
-    .map((line) => {
-      const dateMatch = line.match(SINGLE_DATE_REGEX);
-      const withoutDate = dateMatch ? line.replace(dateMatch[0], '').replace(/[(),|\-–]+$/, '').trim() : line;
-      const parts = withoutDate.includes('|')
-        ? withoutDate.split(/\s*\|\s*/)
-        : withoutDate.split(/\s*(?:—|–|-)\s*/);
-      return {
-        title: parts[0]?.trim() || withoutDate,
-        issuer: parts[1]?.trim() || '',
-        date: dateMatch ? dateMatch[0].trim() : '',
-      };
-    });
+  const mergedLines = [];
+
+  for (const raw of lines) {
+    const line = raw.trim();
+    if (!line || isAllCapsSubheader(line)) continue;
+
+    const isBullet = BULLET_PREFIX_REGEX.test(line);
+    const hasMeta = line.includes('|') || SINGLE_DATE_REGEX.test(line);
+
+    if (isBullet || mergedLines.length === 0 || hasMeta) {
+      mergedLines.push(line.replace(BULLET_PREFIX_REGEX, '').trim());
+    } else {
+      // Wrapped continuation of the previous achievement/certification line
+      const lastIdx = mergedLines.length - 1;
+      mergedLines[lastIdx] = `${mergedLines[lastIdx]} ${line}`;
+    }
+  }
+
+  return mergedLines.map((line) => {
+    const dateMatch = line.match(SINGLE_DATE_REGEX);
+    const withoutDate = dateMatch ? line.replace(dateMatch[0], '').replace(/[(),|\-–]+$/, '').trim() : line;
+    const parts = withoutDate.includes('|')
+      ? withoutDate.split(/\s*\|\s*/)
+      : withoutDate.split(/\s*(?:—|–|-)\s*/);
+    return {
+      title: parts[0]?.trim() || withoutDate,
+      issuer: parts[1]?.trim() || '',
+      date: dateMatch ? dateMatch[0].trim() : '',
+    };
+  });
 }
 
 /**
@@ -256,7 +291,6 @@ export function extractWithFallback(resumeText) {
     .map((l) => l.trim())
     .filter(Boolean);
 
-  // Split into header lines + sectioned lines
   const sections = {
     header: [],
     about: [],
@@ -280,13 +314,11 @@ export function extractWithFallback(resumeText) {
   const headerLines = sections.header.slice(0, 6);
   const contact = extractContactInfo(headerLines, resumeText);
 
-  // Name is typically the first non-contact line
   const nameLine =
     headerLines.find((l) => !/@|http|github|linkedin|\d{3}[\s.-]?\d{4}/i.test(l) && l.length <= 50) ||
     'Portfolio';
   const nameIndex = headerLines.indexOf(nameLine);
 
-  // Headline is often right after name if it doesn't look like contact info
   const headlineCandidate = headerLines
     .slice(nameIndex + 1)
     .find((l) => !/@|http|github\.com|linkedin\.com|\d{3}[\s.-]?\d{4}/i.test(l) && !l.includes('|') && l.length <= 70);

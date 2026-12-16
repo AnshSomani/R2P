@@ -7,7 +7,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const outputDir = path.resolve(__dirname, '..', '..', 'sample-data');
-const outputPath = path.join(outputDir, 'alex_sharma_sample_resume.pdf');
+const outputPath = path.join(outputDir, 'akhil_sharma_sample_resume.pdf');
 
 fs.mkdirSync(outputDir, { recursive: true });
 
@@ -28,13 +28,13 @@ const sectionHeading = (title) => {
 };
 
 // Header
-doc.font('Helvetica-Bold').fontSize(20).fillColor('#0f172a').text('Alex Sharma');
+doc.font('Helvetica-Bold').fontSize(20).fillColor('#0f172a').text('Akhil Sharma');
 doc.font('Helvetica').fontSize(11.5).fillColor('#4f46e5').text('Full Stack Software Engineer');
 doc
   .fontSize(8.5)
   .fillColor('#475569')
   .text(
-    'San Francisco, CA | alex.sharma@example.dev | +1 (415) 555-0194 | github.com/alexsharma-dev | linkedin.com/in/alexsharma-dev | https://alexsharma.dev'
+    'Bengaluru, India | akhil.sharma@example.com | +91 98765 43210 | github.com/akhilsharma-dev | linkedin.com/in/akhilsharma-dev | https://akhilsharma.dev'
   );
 
 // Summary
@@ -75,7 +75,7 @@ doc
   .fontSize(9.5)
   .fillColor('#334155')
   .text('- Built an AI-powered sprint retrospective tool that summarizes GitHub pull requests and Jira tickets into actionable insights.')
-  .text('- https://github.com/alexsharma-dev/devboard-ai | https://devboard.alexsharma.dev');
+  .text('- https://github.com/akhilsharma-dev/devboard-ai | https://devboard.akhilsharma.dev');
 
 doc.moveDown(0.3);
 doc.font('Helvetica-Bold').fontSize(10.2).fillColor('#0f172a').text('QueryCraft | TypeScript, Express, Redis, Docker');
@@ -84,7 +84,7 @@ doc
   .fontSize(9.5)
   .fillColor('#334155')
   .text('- Created a lightweight SQL query profiler and index advisor with interactive execution plan visualization.')
-  .text('- https://github.com/alexsharma-dev/querycraft');
+  .text('- https://github.com/akhilsharma-dev/querycraft');
 
 // Skills
 sectionHeading('Skills');
@@ -98,8 +98,8 @@ doc
 
 // Education
 sectionHeading('Education');
-doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a').text('B.S. in Computer Science | University of California, Davis   2018 - 2022');
-doc.font('Helvetica').fontSize(9.5).fillColor('#334155').text('GPA: 3.84 / 4.0');
+doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a').text('B.Tech in Computer Science | National Institute of Technology   2018 - 2022');
+doc.font('Helvetica').fontSize(9.5).fillColor('#334155').text('CGPA: 8.92 / 10.0');
 
 // Certifications & Achievements
 sectionHeading('Certifications & Achievements');
@@ -108,7 +108,7 @@ doc
   .fontSize(9.5)
   .fillColor('#334155')
   .text('- AWS Certified Developer - Associate | Amazon Web Services (2024)')
-  .text('- 1st Place Winner, Bay Area Cloud Hackathon | CloudNative Summit (2023)');
+  .text('- 1st Place Winner, CloudNative India Hackathon | Bengaluru Tech Summit (2023)');
 
 doc.end();
 

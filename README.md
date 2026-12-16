@@ -98,7 +98,7 @@ R2P/
 │   ├── package.json
 │   └── vite.config.js
 ├── sample-data/
-│   └── alex_sharma_sample_resume.pdf    # Synthetic anonymized resume for 1-click testing
+│   └── akhil_sharma_sample_resume.pdf    # Synthetic anonymized resume for 1-click testing
 ├── screenshots/
 │   ├── 01-upload-screen.png
 │   ├── 02-generated-portfolio-top.png
@@ -147,7 +147,7 @@ cd frontend
 npm run dev
 ```
 
-Open `http://localhost:5173` in your browser, upload any `.pdf` resume, or click **"Try with Sample Resume"** to test with `/sample-data/alex_sharma_sample_resume.pdf`.
+Open `http://localhost:5173` in your browser, upload any `.pdf` resume, or click **"Try with Sample Resume"** to test with `/sample-data/akhil_sharma_sample_resume.pdf`.
 
 ---
 
@@ -166,4 +166,4 @@ cp .env.example backend/.env
 ### API Endpoints
 - `GET /api/health` — Returns `{ status: "ok", geminiConfigured: boolean }`.
 - `POST /api/parse-resume` — Accepts `multipart/form-data` with field `resume` (`.pdf` only, max 10 MB). Returns `{ data, html, meta }`.
-- `POST /api/sample-resume` — Parses `/sample-data/alex_sharma_sample_resume.pdf` and returns `{ data, html, meta }`.
+- `POST /api/sample-resume` — Parses `/sample-data/akhil_sharma_sample_resume.pdf` and returns `{ data, html, meta }`.
