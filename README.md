@@ -1,0 +1,169 @@
+# Resume2Portfolio
+
+> **Transform any PDF resume into a responsive, standalone developer portfolio website with zero manual data entry.**
+
+Built for the **Work2Hire Full Stack Technical Screening Assessment**, **Resume2Portfolio** takes an uploaded PDF resume, extracts raw text in-memory, maps it into a strict JSON profile schema using **Google Gemini 2.5 Flash** (with a built-in deterministic regex/heuristic fallback parser when no API key is configured), renders a live desktop/mobile preview, and exports a completely self-contained `.html` portfolio ready to host anywhere.
+
+---
+
+## Application Screenshots
+
+### 1. Landing & PDF Upload Screen
+![Upload Screen](./screenshots/01-upload-screen.png)
+
+### 2. Generated Portfolio — Hero, About & Experience
+![Generated Portfolio Top](./screenshots/02-generated-portfolio-top.png)
+
+### 3. Generated Portfolio — Projects, Skills, Education & Achievements
+![Generated Portfolio Lower Sections](./screenshots/03-generated-portfolio-projects.png)
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19, Vite 6, Tailwind CSS v4, Lucide Icons (`lucide-react`) |
+| **Backend** | Node.js, Express 4, Multer (in-memory upload), `cors`, `dotenv` |
+| **PDF Parsing** | `pdf-parse` (primary) + `pdfjs-dist` (automatic fallback for modern compressed XRef PDFs) |
+| **AI & Fallback Extraction** | `@google/generative-ai` (`gemini-2.5-flash` with Structured JSON Outputs) + deterministic regex/heuristic fallback parser |
+| **Sample Data** | `pdfkit` (`backend/scripts/generateSamplePdf.js`) |
+
+---
+
+## Implementation Approach & Architecture
+
+```text
+  PDF Upload (React + Vite)
+         │
+         ▼  POST /api/parse-resume (multipart/form-data)
+  PDF Text Extraction (backend/services/pdfExtractor.js)
+    ├─ Primary: pdf-parse
+    └─ Fallback: pdfjs-dist (for modern compressed XRef streams)
+         │
+         ▼
+  Structured Profile Extraction
+    ├─ GEMINI_API_KEY set? ──▶ Gemini 2.5 Flash (Structured JSON Schema)
+    └─ No API key / error  ──▶ Heuristic & Regex Fallback Parser
+         │
+         ▼
+  Schema Normalization (backend/services/schemaNormalizer.js)
+    └─ Strips empty fields, deduplicates tags, normalizes URLs
+         │
+         ▼
+  Static Portfolio Generator (backend/services/portfolioHtmlGenerator.js)
+    ├─ Graceful Omission: hides any empty section & its navbar link
+    └─ Self-contained HTML + CSS + Light/Dark Theme Toggle
+         │
+         ▼
+  Live Preview (Desktop / Mobile Toggle) + One-Click .html Download
+```
+
+1. **PDF Upload & Text Extraction Pipeline:**
+   - The frontend validates `.pdf` file type and size (max 10 MB) before sending `multipart/form-data` to `POST /api/parse-resume`.
+   - The backend verifies the `%PDF-` magic header, extracts text in-memory with `pdf-parse` (falling back to `pdfjs-dist` if needed), and returns clear errors for empty, corrupted, or image-only PDFs.
+2. **Structured JSON Profile Mapping & Fallback Mode:**
+   - When `GEMINI_API_KEY` is configured, `gemini-2.5-flash` is called with `responseMimeType: "application/json"` and a strict `responseSchema` (`name`, `headline`, `about`, `contact`, `education`, `experience`, `skills`, `projects`, `certifications_and_achievements`) and instructed never to invent or hallucinate details.
+   - If `GEMINI_API_KEY` is omitted or an API call fails, `fallbackExtractor.js` parses sections, dates, contact links, skills, projects, and bullet highlights deterministically so the app works out-of-the-box.
+3. **Graceful Omission & Standalone HTML Export:**
+   - `schemaNormalizer.js` removes blank entries and normalizes URLs.
+   - `portfolioHtmlGenerator.js` dynamically omits any empty section—along with its navbar link—and outputs a single-file static `.html` document with embedded CSS, responsive layout, and a built-in Dark/Light theme toggle.
+
+---
+
+## Project Structure
+
+```text
+R2P/
+├── backend/
+│   ├── scripts/
+│   │   └── generateSamplePdf.js         # Generates synthetic sample PDF resume
+│   ├── services/
+│   │   ├── fallbackExtractor.js         # Deterministic regex/heuristic parser
+│   │   ├── geminiExtractor.js           # Gemini 2.5 Flash structured JSON extractor
+│   │   ├── pdfExtractor.js              # pdf-parse + pdfjs-dist text extractor
+│   │   ├── portfolioHtmlGenerator.js    # Self-contained static HTML generator
+│   │   └── schemaNormalizer.js          # Schema sanitizer & URL normalizer
+│   ├── package.json
+│   └── server.js                        # Express API server
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── PortfolioPreview.jsx     # Live Desktop/Mobile preview, JSON view, .html download
+│   │   │   └── UploadView.jsx           # Drag-and-drop PDF upload & multi-step loader
+│   │   ├── App.jsx
+│   │   ├── index.css
+│   │   └── main.jsx
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+├── sample-data/
+│   └── alex_sharma_sample_resume.pdf    # Synthetic anonymized resume for 1-click testing
+├── screenshots/
+│   ├── 01-upload-screen.png
+│   ├── 02-generated-portfolio-top.png
+│   └── 03-generated-portfolio-projects.png
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+---
+
+## Local Setup & Execution Instructions
+
+### Prerequisites
+- **Node.js** `v18+` and **npm**
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/AnshSomani/R2P.git
+cd R2P
+```
+
+### 2. Install Dependencies
+```bash
+# Backend
+cd backend
+npm install
+
+# Frontend
+cd ../frontend
+npm install
+```
+
+### 3. Start Both Servers
+Open two terminals:
+
+**Terminal 1 — Backend (`http://localhost:5000`):**
+```bash
+cd backend
+npm run dev
+```
+
+**Terminal 2 — Frontend (`http://localhost:5173`):**
+```bash
+cd frontend
+npm run dev
+```
+
+Open `http://localhost:5173` in your browser, upload any `.pdf` resume, or click **"Try with Sample Resume"** to test with `/sample-data/alex_sharma_sample_resume.pdf`.
+
+---
+
+## API & Environment Configuration
+
+Copy `.env.example` into `backend/.env`:
+```bash
+cp .env.example backend/.env
+```
+
+| Variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `GEMINI_API_KEY` | No | *(empty)* | Google Gemini API key. Enables `gemini-2.5-flash` structured JSON extraction. When omitted or invalid, the backend automatically uses the built-in heuristic fallback parser. |
+| `PORT` | No | `5000` | Port for the Express API server. |
+
+### API Endpoints
+- `GET /api/health` — Returns `{ status: "ok", geminiConfigured: boolean }`.
+- `POST /api/parse-resume` — Accepts `multipart/form-data` with field `resume` (`.pdf` only, max 10 MB). Returns `{ data, html, meta }`.
+- `POST /api/sample-resume` — Parses `/sample-data/alex_sharma_sample_resume.pdf` and returns `{ data, html, meta }`.
