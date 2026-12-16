@@ -2,7 +2,7 @@
 
 > **Transform any PDF resume into a responsive, standalone developer portfolio website with zero manual data entry.**
 
-Built for the **Work2Hire Full Stack Technical Screening Assessment**, **Resume2Portfolio** takes an uploaded PDF resume, extracts raw text in-memory, maps it into a strict JSON profile schema using **Google Gemini 2.5 Flash** (with a built-in deterministic regex/heuristic fallback parser when no API key is configured), renders a live desktop/mobile preview, and exports a completely self-contained `.html` portfolio ready to host anywhere.
+Built for the **Work2Hire Full Stack Technical Screening Assessment**, **Resume2Portfolio** takes an uploaded PDF resume, extracts raw text in-memory, maps it into a strict JSON profile schema using **Google Gemini 3.5 Flash Lite** (with a built-in deterministic regex/heuristic fallback parser when no API key is configured), renders a live desktop/mobile preview, and exports a completely self-contained `.html` portfolio ready to host anywhere.
 
 ---
 
@@ -26,7 +26,7 @@ Built for the **Work2Hire Full Stack Technical Screening Assessment**, **Resume2
 | **Frontend** | React 19, Vite 6, Tailwind CSS v4, Lucide Icons (`lucide-react`) |
 | **Backend** | Node.js, Express 4, Multer (in-memory upload), `cors`, `dotenv` |
 | **PDF Parsing** | `pdf-parse` (primary) + `pdfjs-dist` (automatic fallback for modern compressed XRef PDFs) |
-| **AI & Fallback Extraction** | `@google/generative-ai` (`gemini-2.5-flash` with Structured JSON Outputs) + deterministic regex/heuristic fallback parser |
+| **AI & Fallback Extraction** | `@google/generative-ai` (`gemini-3.5-flash-lite` with Structured JSON Outputs) + deterministic regex/heuristic fallback parser |
 | **Sample Data** | `pdfkit` (`backend/scripts/generateSamplePdf.js`) |
 
 ---
@@ -43,7 +43,7 @@ Built for the **Work2Hire Full Stack Technical Screening Assessment**, **Resume2
          │
          ▼
   Structured Profile Extraction
-    ├─ GEMINI_API_KEY set? ──▶ Gemini 2.5 Flash (Structured JSON Schema)
+    ├─ GEMINI_API_KEY set? ──▶ Gemini 3.5 Flash Lite (Structured JSON Schema)
     └─ No API key / error  ──▶ Heuristic & Regex Fallback Parser
          │
          ▼
@@ -63,7 +63,7 @@ Built for the **Work2Hire Full Stack Technical Screening Assessment**, **Resume2
    - The frontend validates `.pdf` file type and size (max 10 MB) before sending `multipart/form-data` to `POST /api/parse-resume`.
    - The backend verifies the `%PDF-` magic header, extracts text in-memory with `pdf-parse` (falling back to `pdfjs-dist` if needed), and returns clear errors for empty, corrupted, or image-only PDFs.
 2. **Structured JSON Profile Mapping & Fallback Mode:**
-   - When `GEMINI_API_KEY` is configured, `gemini-2.5-flash` is called with `responseMimeType: "application/json"` and a strict `responseSchema` (`name`, `headline`, `about`, `contact`, `education`, `experience`, `skills`, `projects`, `certifications_and_achievements`) and instructed never to invent or hallucinate details.
+   - When `GEMINI_API_KEY` is configured, `gemini-3.5-flash-lite` is called with `responseMimeType: "application/json"` and a strict `responseSchema` (`name`, `headline`, `about`, `contact`, `education`, `experience`, `skills`, `projects`, `certifications_and_achievements`) and instructed never to invent or hallucinate details.
    - If `GEMINI_API_KEY` is omitted or an API call fails, `fallbackExtractor.js` parses sections, dates, contact links, skills, projects, and bullet highlights deterministically so the app works out-of-the-box.
 3. **Graceful Omission & Standalone HTML Export:**
    - `schemaNormalizer.js` removes blank entries and normalizes URLs.
@@ -80,7 +80,7 @@ R2P/
 │   │   └── generateSamplePdf.js         # Generates synthetic sample PDF resume
 │   ├── services/
 │   │   ├── fallbackExtractor.js         # Deterministic regex/heuristic parser
-│   │   ├── geminiExtractor.js           # Gemini 2.5 Flash structured JSON extractor
+│   │   ├── geminiExtractor.js           # Gemini 3.5 Flash Lite structured JSON extractor
 │   │   ├── pdfExtractor.js              # pdf-parse + pdfjs-dist text extractor
 │   │   ├── portfolioHtmlGenerator.js    # Self-contained static HTML generator
 │   │   └── schemaNormalizer.js          # Schema sanitizer & URL normalizer
@@ -160,7 +160,7 @@ cp .env.example backend/.env
 
 | Variable | Required | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `GEMINI_API_KEY` | No | *(empty)* | Google Gemini API key. Enables `gemini-2.5-flash` structured JSON extraction. When omitted or invalid, the backend automatically uses the built-in heuristic fallback parser. |
+| `GEMINI_API_KEY` | No | *(empty)* | Google Gemini API key. Enables `gemini-3.5-flash-lite` structured JSON extraction. When omitted or invalid, the backend automatically uses the built-in heuristic fallback parser. |
 | `PORT` | No | `5000` | Port for the Express API server. |
 
 ### API Endpoints

@@ -87,7 +87,7 @@ export default function UploadView({ onFileSelect, onTrySample, isProcessing, ac
           <div className="text-center space-y-4">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-medium">
               <Sparkles className="w-3.5 h-3.5" />
-              Powered by Gemini 2.5 Flash + Smart Fallback
+              Powered by Gemini 3.5 Flash Lite + Smart Fallback
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white">
               Turn your PDF resume into a{' '}

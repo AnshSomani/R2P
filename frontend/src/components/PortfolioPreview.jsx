@@ -50,7 +50,7 @@ export default function PortfolioPreview({ result, onReset }) {
                 <h1 className="text-sm font-semibold text-white">{data?.name || 'Generated Portfolio'}</h1>
                 <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 text-[11px] font-medium text-indigo-300">
                   <Sparkles className="w-3 h-3" />
-                  {meta?.extractionMethod === 'gemini-2.5-flash' ? 'Gemini 2.5 Flash' : 'Heuristic Parser'}
+                  {meta?.extractionMethod?.startsWith('gemini') ? meta.extractionMethod : 'Heuristic Parser'}
                 </span>
               </div>
               <p className="text-xs text-slate-400">

@@ -46,7 +46,7 @@ async function processResumeBuffer(buffer) {
   if (hasValidApiKey) {
     try {
       data = await extractWithGemini(text, apiKey);
-      extractionMethod = 'gemini-2.5-flash';
+      extractionMethod = 'gemini-3.5-flash-lite';
     } catch (err) {
       const status = err?.status ? ` (${err.status})` : '';
       const reason = err?.message || 'Unknown Gemini API error';
