@@ -644,7 +644,11 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
     <section id="${hasAbout ? 'about' : 'intro'}" class="hero">
       <div class="${isSplitHero ? 'hero-split' : ''}">
         <div>
-          <span class="hero-eyebrow">${escapeHtml(design.heroTagline)}</span>
+          ${
+            design.heroTagline && design.heroTagline.toLowerCase() !== (headline || '').toLowerCase()
+              ? `<span class="hero-eyebrow">${escapeHtml(design.heroTagline)}</span>`
+              : ''
+          }
           <h1>${escapeHtml(name)}</h1>
           ${headline ? `<p class="hero-headline">${escapeHtml(headline)}</p>` : ''}
           ${about ? `<p class="hero-about">${escapeHtml(about)}</p>` : ''}
@@ -671,7 +675,7 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
 
   <footer>
     <div class="container">
-      <p>&copy; ${new Date().getFullYear()} ${escapeHtml(name)}. Built with Resume2Portfolio &bull; Style inspired by ${escapeHtml(design.inspirationSource)}.</p>
+      <p>&copy; ${new Date().getFullYear()} ${escapeHtml(name)}.</p>
     </div>
   </footer>
 

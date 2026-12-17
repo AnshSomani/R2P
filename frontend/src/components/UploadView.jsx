@@ -2,12 +2,10 @@ import { useRef, useState } from 'react';
 import {
   UploadCloud,
   FileText,
-  Sparkles,
   AlertCircle,
   CheckCircle2,
   Loader2,
   ArrowRight,
-  ShieldCheck,
   Code2,
 } from 'lucide-react';
 
@@ -74,9 +72,6 @@ export default function UploadView({ onFileSelect, onTrySample, isProcessing, ac
             </div>
             <span className="font-semibold tracking-tight text-slate-100">Resume2Portfolio</span>
           </div>
-          <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400">
-            Zero-Entry Static Portfolio Builder
-          </span>
         </div>
       </header>
 
@@ -85,10 +80,6 @@ export default function UploadView({ onFileSelect, onTrySample, isProcessing, ac
         <div className="w-full max-w-2xl space-y-8">
           {/* Hero Copy */}
           <div className="text-center space-y-4">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/10 border border-indigo-500/25 text-indigo-300 text-xs font-medium">
-              <Sparkles className="w-3.5 h-3.5" />
-              Powered by Gemini 3.5 Flash Lite + Smart Fallback
-            </div>
             <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white">
               Turn your PDF resume into a{' '}
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-400 to-cyan-300">
@@ -218,17 +209,6 @@ export default function UploadView({ onFileSelect, onTrySample, isProcessing, ac
             </div>
           )}
 
-          {/* Trust Footer */}
-          <div className="flex flex-wrap items-center justify-center gap-6 text-xs text-slate-500 pt-2">
-            <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5 text-slate-400" />
-              In-memory PDF processing (no files stored)
-            </span>
-            <span>&bull;</span>
-            <span>Graceful section omission</span>
-            <span>&bull;</span>
-            <span>Single-file HTML export</span>
-          </div>
         </div>
       </main>
     </div>
