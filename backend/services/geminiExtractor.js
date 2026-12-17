@@ -12,6 +12,11 @@ const DESIGN_CONFIG_SCHEMA = {
       description:
         'Must be one of the 15 supported layouts: "ansh-signature", "modern-dark", "minimal-clean", "developer-split", "bento-grid", "navy-teal", "monochrome-minimal", "terminal-cli", "editorial-magazine", "cyberpunk-neon", "nordic-slate", "warm-paper", "glass-aurora", "brutalist-bold", "corporate-executive"',
     },
+    layoutEngine: {
+      type: SchemaType.STRING,
+      description:
+        'Must be one of the 8 layout engines: "classic-top", "sidebar-fixed", "split-hero", "bento-grid", "terminal-cli", "editorial", "brutalist", "ansh-signature"',
+    },
     fontPairing: {
       type: SchemaType.STRING,
       description: 'Must be one of: "inter-mono", "sora-inter", "spacegrotesk-inter", "serif-inter", "mono-terminal"',
@@ -25,7 +30,7 @@ const DESIGN_CONFIG_SCHEMA = {
       description: 'Exact name of the inspiration template',
     },
   },
-  required: ['themeMode', 'accentColor', 'layoutStyle', 'fontPairing', 'heroTagline', 'inspirationSource'],
+  required: ['themeMode', 'accentColor', 'layoutStyle', 'layoutEngine', 'fontPairing', 'heroTagline', 'inspirationSource'],
 };
 
 const RESUME_SCHEMA = {

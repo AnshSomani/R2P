@@ -10,7 +10,7 @@ import { extractTextFromPdf } from './services/pdfExtractor.js';
 import { extractWithGemini, generateDesignInspirationWithGemini } from './services/geminiExtractor.js';
 import { extractWithFallback } from './services/fallbackExtractor.js';
 import { generatePortfolioHtml } from './services/portfolioHtmlGenerator.js';
-import { getTemplates, getTemplateById, getRandomInspirationTemplate } from './services/templateService.js';
+import { getTemplates, getTemplateById, getRandomInspirationTemplate, pickRandomLayout } from './services/templateService.js';
 import { validateDesignConfig } from './services/designConfigValidator.js';
 import { toJsonResume } from './services/jsonResumeConverter.js';
 import { normalizePortfolioData } from './services/schemaNormalizer.js';
@@ -138,18 +138,20 @@ app.get('/api/templates/:id', async (req, res) => {
 
 app.post('/api/render-portfolio', async (req, res) => {
   try {
-    const { data: rawData, templateId, surpriseMe, currentInspiration } = req.body || {};
+    const { data: rawData, templateId, surpriseMe, currentInspiration, currentLayoutEngine } = req.body || {};
     if (!rawData || typeof rawData !== 'object') {
       return res.status(400).json({ error: 'Portfolio data is required to render.' });
     }
 
     const data = normalizePortfolioData(rawData);
     let template = null;
+    let randomLayoutOverride = null;
 
     if (surpriseMe) {
       const { templates } = await getTemplates();
       const current = templates.find((t) => t.name === currentInspiration);
       template = await getRandomInspirationTemplate(current?.id || null);
+      randomLayoutOverride = pickRandomLayout(currentLayoutEngine || null);
     } else if (templateId) {
       template = await getTemplateById(templateId);
       if (!template) {
@@ -168,6 +170,15 @@ app.post('/api/render-portfolio', async (req, res) => {
       }
     } else {
       designConfig = validateDesignConfig(null, template, data.headline);
+    }
+
+    // For Surprise Me, override layoutEngine independently (1/8 uniform chance across ALL_LAYOUTS)
+    if (randomLayoutOverride) {
+      designConfig = validateDesignConfig(
+        { ...designConfig, layoutEngine: randomLayoutOverride },
+        template,
+        data.headline
+      );
     }
 
     const html = generatePortfolioHtml(data, designConfig);

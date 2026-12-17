@@ -48,7 +48,7 @@ export function generatePortfolioHtml(data, rawDesignConfig = null, extraEmbedde
   } = data;
 
   const design = validateDesignConfig(rawDesignConfig, null, headline);
-  const engine = LAYOUT_ENGINE_MAP[design.layoutStyle] || 'classic-top';
+  const engine = design.layoutEngine || LAYOUT_ENGINE_MAP[design.layoutStyle] || 'classic-top';
   const fonts = FONT_STACKS[design.fontPairing] || FONT_STACKS['inter-mono'];
 
   const hasAbout = Boolean(about);
@@ -129,8 +129,10 @@ export function generatePortfolioHtml(data, rawDesignConfig = null, extraEmbedde
     }
 
     /* Preset Color & Surface Overrides */
-    html[data-layout="ansh-signature"][data-theme="dark"] { --bg: #07090f; --bg-elevated: #0d121f; --bg-card: rgba(13, 18, 31, 0.88); }
-    html[data-layout="ansh-signature"] .bg-glow {
+    html[data-layout="ansh-signature"][data-theme="dark"] { --bg: #07090f; --bg-elevated: #0d121f; --bg-card: rgba(13, 18, 31, 0.9); }
+    html[data-layout="ansh-signature-midnight"][data-theme="dark"] { --bg: #0b0805; --bg-elevated: #17120c; --bg-card: rgba(23, 18, 12, 0.92); --border: rgba(245, 158, 11, 0.2); }
+    html[data-layout="ansh-signature"] .bg-glow,
+    html[data-layout="ansh-signature-midnight"] .bg-glow {
       background-image: linear-gradient(to right, rgba(148,163,184,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(148,163,184,0.05) 1px, transparent 1px), radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 45%);
       background-size: 42px 42px, 42px 42px, 100% 100%;
     }
@@ -307,6 +309,39 @@ export function generatePortfolioHtml(data, rawDesignConfig = null, extraEmbedde
     html[data-engine="brutalist"] .card { border: 2px solid var(--border); border-radius: 4px; box-shadow: 5px 5px 0 var(--border); }
     html[data-engine="brutalist"] .card:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--accent); }
 
+    /* Engine 8: Ansh Signature Spiral Track (from AnshSomani/portfolio_website) */
+    .ansh-hero { padding: 72px 0 44px; border-bottom: 1px solid var(--border); }
+    .ansh-intro-pill { display: inline-block; font-family: var(--font-mono); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent-text); background: var(--accent-soft); padding: 5px 14px; border-radius: 999px; margin-bottom: 18px; }
+    .ansh-h1 { font-size: clamp(2.4rem, 5.5vw, 3.8rem); font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 14px; }
+    .ansh-tw { font-family: var(--font-mono); font-size: 0.96rem; color: var(--text-muted); margin-bottom: 18px; }
+    .ansh-tw-prefix { color: var(--accent); font-weight: 600; }
+    .ansh-desc { max-width: 68ch; color: var(--text-muted); font-size: 1.02rem; }
+    .spiral-track { position: relative; padding: 48px 0 24px; display: flex; flex-direction: column; gap: 36px; }
+    .spiral-center-line { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; background: linear-gradient(to bottom, transparent, var(--border) 8%, var(--border) 92%, transparent); transform: translateX(-50%); }
+    .spiral-card { position: relative; width: calc(50% - 34px); background: var(--bg-card); border: 1px solid var(--border); border-radius: 18px; padding: 24px; box-shadow: var(--shadow); scroll-margin-top: 84px; }
+    .spiral-card.card-left { align-self: flex-start; }
+    .spiral-card.card-right { align-self: flex-end; }
+    .card-node { position: absolute; top: 28px; width: 12px; height: 12px; border-radius: 999px; background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .card-left .card-node { right: -40px; }
+    .card-right .card-node { left: -40px; }
+    .card-connector { position: absolute; top: 33px; width: 28px; height: 2px; background: var(--border); }
+    .card-left .card-connector { right: -28px; }
+    .card-right .card-connector { left: -28px; }
+    .spiral-card-header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .card-index { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 700; color: var(--accent-text); background: var(--accent-soft); padding: 2px 8px; border-radius: 999px; }
+    .card-label { font-family: var(--font-mono); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); }
+    .spiral-card-title { font-size: 1.45rem; font-weight: 700; margin-bottom: 14px; letter-spacing: -0.02em; }
+    .spiral-card-title em { color: var(--accent-text); font-style: italic; }
+    .spiral-skills-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+    .sk-mini { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--bg-elevated); }
+    .sk-mini-name { font-size: 0.84rem; font-weight: 600; color: var(--text); }
+    .spiral-subitem { padding: 10px 0; border-bottom: 1px dashed var(--border); }
+    .spiral-subitem:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .r2p-drive-row { display: flex; gap: 6px; }
+    .r2p-drive-input { flex: 1; min-width: 0; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.74rem; outline: none; }
+    .r2p-drive-btn { padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--accent-soft); color: var(--accent-text); font-size: 0.74rem; font-weight: 600; cursor: pointer; }
+
     footer { padding: 36px 0; text-align: center; color: var(--text-muted); font-size: 0.86rem; }
 
     /* Navbar-anchored Music Popover */
@@ -328,6 +363,10 @@ export function generatePortfolioHtml(data, rawDesignConfig = null, extraEmbedde
       .sidebar-pane { position: static; min-height: auto; }
       .hero-split, .editorial-columns { grid-template-columns: 1fr; }
       .bento-span-7, .bento-span-5 { grid-column: span 12; }
+      .spiral-center-line { left: 10px; transform: none; }
+      .spiral-card { width: calc(100% - 28px); align-self: flex-end !important; }
+      .card-left .card-node, .card-right .card-node { left: -24px; right: auto; }
+      .card-left .card-connector, .card-right .card-connector { left: -14px; right: auto; width: 14px; }
       .card-top { flex-direction: column; }
     }
   </style>
@@ -399,6 +438,8 @@ export function generatePortfolioHtml(data, rawDesignConfig = null, extraEmbedde
       const muteBtn = document.getElementById('r2pMuteBtn');
       const volSlider = document.getElementById('r2pVolSlider');
       const audioInput = document.getElementById('r2pAudioUpload');
+      const driveInput = document.getElementById('r2pDriveAudioUrl');
+      const addDriveBtn = document.getElementById('r2pAddDriveAudio');
       const msgEl = document.getElementById('r2pPlayerMsg');
       const audioEl = document.getElementById('r2pAudioEl');
 
@@ -559,6 +600,30 @@ export function generatePortfolioHtml(data, rawDesignConfig = null, extraEmbedde
         syncControls();
         e.target.value = '';
       });
+
+      if (addDriveBtn && driveInput) {
+        addDriveBtn.addEventListener('click', function () {
+          const raw = (driveInput.value || '').trim();
+          if (!raw) {
+            setMsg('Paste a shareable Google Drive audio link first.');
+            return;
+          }
+          const m1 = raw.match(new RegExp('drive\\\\.google\\\\.com/file/d/([a-zA-Z0-9_-]{10,})', 'i'));
+          const m2 = raw.match(new RegExp('drive\\\\.google\\\\.com/(?:open|uc)\\\\?[^#]*\\\\bid=([a-zA-Z0-9_-]{10,})', 'i'));
+          const fileId = (m1 && m1[1]) || (m2 && m2[1]);
+          if (!fileId) {
+            setMsg('Invalid Google Drive link format.');
+            return;
+          }
+          const streamUrl = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(fileId);
+          tracks.push({ id: 'drive-' + fileId, name: 'Drive Audio', mood: 'Google Drive', type: 'audio', src: streamUrl });
+          activeIndex = tracks.length - 1;
+          driveInput.value = '';
+          isPlaying = true;
+          startCurrentTrack();
+          syncControls();
+        });
+      }
 
       syncControls();
     })();

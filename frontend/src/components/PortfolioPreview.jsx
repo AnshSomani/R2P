@@ -70,6 +70,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
           templateId,
           surpriseMe,
           currentInspiration: designConfig?.inspirationSource || '',
+          currentLayoutEngine: designConfig?.layoutEngine || '',
         }),
       });
       const payload = await res.json();
@@ -148,7 +149,8 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
                 {designConfig?.inspirationSource && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 text-[11px] font-medium text-cyan-300">
                     <Palette className="w-3 h-3" />
-                    Inspired by: {designConfig.inspirationSource}
+                    {designConfig.inspirationSource}
+                    {designConfig.layoutEngine ? ` (${designConfig.layoutEngine})` : ''}
                   </span>
                 )}
               </div>
@@ -343,7 +345,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
             </div>
 
             <iframe
-              key={`${designConfig?.inspirationSource || 'default'}-${designConfig?.layoutStyle || 'modern-dark'}-${designConfig?.accentColor || '#6366f1'}-${designConfig?.themeMode || 'dark'}-${designConfig?.fontPairing || 'inter-mono'}`}
+              key={`${designConfig?.inspirationSource || 'default'}-${designConfig?.layoutEngine || 'classic-top'}-${designConfig?.layoutStyle || 'modern-dark'}-${designConfig?.accentColor || '#6366f1'}-${designConfig?.themeMode || 'dark'}-${designConfig?.fontPairing || 'inter-mono'}`}
               title="Generated Portfolio Preview"
               srcDoc={html}
               className="w-full flex-1 bg-slate-950 border-0"

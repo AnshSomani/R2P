@@ -1,6 +1,19 @@
-const ALLOWED_THEMES = new Set(['dark', 'light']);
-const ALLOWED_LAYOUTS = new Set([
+export const ALL_LAYOUTS = [
+  'classic-top',
+  'sidebar-fixed',
+  'split-hero',
+  'bento-grid',
+  'terminal-cli',
+  'editorial',
+  'brutalist',
   'ansh-signature',
+];
+
+const ALLOWED_LAYOUT_ENGINES = new Set(ALL_LAYOUTS);
+const ALLOWED_THEMES = new Set(['dark', 'light']);
+const ALLOWED_STYLES = new Set([
+  'ansh-signature',
+  'ansh-signature-midnight',
   'modern-dark',
   'minimal-clean',
   'developer-split',
@@ -26,6 +39,19 @@ const ALLOWED_FONTS = new Set([
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
 /**
+ * Uniformly picks a random layout engine from ALL_LAYOUTS (1/8 chance per layout),
+ * optionally excluding the immediately active layout.
+ */
+export function pickRandomLayout(excludeCurrent = null) {
+  const pool =
+    excludeCurrent && ALLOWED_LAYOUT_ENGINES.has(excludeCurrent)
+      ? ALL_LAYOUTS.filter((id) => id !== excludeCurrent)
+      : ALL_LAYOUTS;
+  const list = pool.length > 0 ? pool : ALL_LAYOUTS;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+/**
  * Validates and sanitizes an AI-generated or preset designConfig against strict allowlists.
  * Guarantees safe fallback tokens so invalid/missing values never break layout or styling.
  */
@@ -47,11 +73,19 @@ export function validateDesignConfig(rawConfig, fallbackTemplate = null, fallbac
     ? cues.accentColor
     : defaultAccent;
 
-  const layoutStyle = ALLOWED_LAYOUTS.has(cfg.layoutStyle)
+  const layoutStyle = ALLOWED_STYLES.has(cfg.layoutStyle)
     ? cfg.layoutStyle
-    : ALLOWED_LAYOUTS.has(cues.layoutStyle)
+    : ALLOWED_STYLES.has(cues.layoutStyle)
     ? cues.layoutStyle
     : 'modern-dark';
+
+  const layoutEngine = ALLOWED_LAYOUT_ENGINES.has(cfg.layoutEngine)
+    ? cfg.layoutEngine
+    : ALLOWED_LAYOUT_ENGINES.has(fallbackTemplate?.layoutEngine)
+    ? fallbackTemplate.layoutEngine
+    : ALLOWED_LAYOUT_ENGINES.has(cues.layoutEngine)
+    ? cues.layoutEngine
+    : 'classic-top';
 
   const fontPairing = ALLOWED_FONTS.has(cfg.fontPairing)
     ? cfg.fontPairing
@@ -70,6 +104,7 @@ export function validateDesignConfig(rawConfig, fallbackTemplate = null, fallbac
     themeMode,
     accentColor,
     layoutStyle,
+    layoutEngine,
     fontPairing,
     heroTagline,
     inspirationSource,
