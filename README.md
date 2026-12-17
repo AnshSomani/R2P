@@ -125,6 +125,8 @@ R2P/
 │   │   ├── fallbackExtractor.js         # Deterministic regex/heuristic parser
 │   │   ├── geminiExtractor.js           # Gemini Flash structured JSON & design extractor
 │   │   ├── jsonResumeConverter.js       # Converts parsed data to JSON Resume schema
+│   │   ├── layoutBuilders.js            # 7 structural HTML/DOM layout engines
+│   │   ├── musicTracksData.js           # 10 built-in Web Audio API ambient tracks
 │   │   ├── pdfExtractor.js              # pdfjs-dist text + Link annotation extractor
 │   │   ├── portfolioHtmlGenerator.js    # Self-contained static HTML generator
 │   │   ├── schemaNormalizer.js          # Schema sanitizer & URL normalizer
