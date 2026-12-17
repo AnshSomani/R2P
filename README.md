@@ -8,17 +8,20 @@
 
 ## Application Screenshots
 
-### 1. Landing & PDF Upload Screen
-![Upload Screen](./screenshots/01-upload-screen.png)
+### 1. Main Page — Upload, Google Drive Import & Sample Resume
+![Main Upload Page](./screenshots/01-main-upload-page.png)
 
-### 2. Generated Portfolio — Hero, About & Experience
-![Generated Portfolio Top](./screenshots/02-generated-portfolio-top.png)
+### 2. Select Template Page — Template Gallery & "Surprise Me"
+![Select Template Gallery](./screenshots/02-select-template-gallery.png)
 
-### 3. Template Gallery & AI Design Inspiration
-![Template Gallery](./screenshots/03-template-gallery.png)
+### 3. Ansh's Signature Layout Showcase (`ansh-signature`)
+![Ansh Signature Showcase](./screenshots/03-ansh-signature-showcase.png)
 
-### 4. Generated Portfolio — Projects, Skills, Education & Achievements
-![Generated Portfolio Lower Sections](./screenshots/04-generated-portfolio-projects.png)
+### 4. Random Layout Showcase (`brutalist` via Surprise Me)
+![Random Layout Showcase](./screenshots/04-random-layout-showcase.png)
+
+### 5. Another Random Layout Showcase + Background Music Player (`editorial`)
+![Random Layout and Music Player](./screenshots/05-random-layout-music-player.png)
 
 ---
 
@@ -147,10 +150,11 @@ R2P/
 ├── sample-data/
 │   └── akhil_sharma_sample_resume.pdf   # Synthetic anonymized resume for 1-click testing
 ├── screenshots/
-│   ├── 01-upload-screen.png
-│   ├── 02-generated-portfolio-top.png
-│   ├── 03-template-gallery.png
-│   └── 04-generated-portfolio-projects.png
+│   ├── 01-main-upload-page.png
+│   ├── 02-select-template-gallery.png
+│   ├── 03-ansh-signature-showcase.png
+│   ├── 04-random-layout-showcase.png
+│   └── 05-random-layout-music-player.png
 ├── .env.example
 ├── .gitignore
 └── README.md
