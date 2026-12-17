@@ -7,6 +7,7 @@ import {
   Loader2,
   ArrowRight,
   Code2,
+  Link as LinkIcon,
 } from 'lucide-react';
 
 const PROCESSING_STEPS = [
@@ -18,10 +19,11 @@ const PROCESSING_STEPS = [
 
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
 
-export default function UploadView({ onFileSelect, onTrySample, isProcessing, activeStep, error }) {
+export default function UploadView({ onFileSelect, onDriveUrlSubmit, onTrySample, isProcessing, activeStep, error }) {
   const inputRef = useRef(null);
   const [isDragging, setIsDragging] = useState(false);
   const [localError, setLocalError] = useState('');
+  const [driveUrl, setDriveUrl] = useState('');
 
   const displayError = localError || error;
 
@@ -182,6 +184,41 @@ export default function UploadView({ onFileSelect, onTrySample, isProcessing, ac
                   <span>{displayError}</span>
                 </div>
               )}
+
+              {/* Google Drive PDF Import */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const trimmed = driveUrl.trim();
+                  if (!trimmed) {
+                    setLocalError('Please paste a shareable Google Drive PDF link.');
+                    return;
+                  }
+                  setLocalError('');
+                  onDriveUrlSubmit(trimmed);
+                }}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 rounded-xl border border-slate-800 bg-slate-900/60 p-3.5"
+              >
+                <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                  <div className="h-9 w-9 rounded-lg bg-slate-800 flex items-center justify-center text-indigo-300 shrink-0">
+                    <LinkIcon className="w-4 h-4" />
+                  </div>
+                  <input
+                    type="url"
+                    value={driveUrl}
+                    onChange={(e) => setDriveUrl(e.target.value)}
+                    placeholder="Paste Google Drive PDF link (Anyone with the link)..."
+                    aria-label="Google Drive PDF link"
+                    className="w-full bg-slate-950/80 border border-slate-800 focus:border-indigo-500 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-500/40 bg-indigo-500/15 hover:bg-indigo-500/25 px-4 py-2 text-sm font-semibold text-indigo-200 transition-colors cursor-pointer shrink-0"
+                >
+                  Import from Google Drive
+                </button>
+              </form>
 
               {/* Sample Resume CTA */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-900/60 px-5 py-4">

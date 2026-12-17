@@ -69,6 +69,17 @@ export default function App() {
     );
   };
 
+  const handleDriveUrlSubmit = (url) => {
+    handleRequest((signal) =>
+      fetch('/api/parse-resume-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url }),
+        signal,
+      })
+    );
+  };
+
   const handleTrySample = () => {
     handleRequest((signal) =>
       fetch('/api/sample-resume', {
@@ -91,6 +102,7 @@ export default function App() {
   return (
     <UploadView
       onFileSelect={handleFileSelect}
+      onDriveUrlSubmit={handleDriveUrlSubmit}
       onTrySample={handleTrySample}
       isProcessing={isProcessing}
       activeStep={activeStep}

@@ -1,4 +1,5 @@
 import { validateDesignConfig } from './designConfigValidator.js';
+import { BUILT_IN_TRACKS } from './musicTracksData.js';
 
 function escapeHtml(str) {
   if (typeof str !== 'string') return '';
@@ -32,7 +33,7 @@ const FONT_STACKS = {
  * Generates a completely self-contained, responsive static HTML portfolio page.
  * Applies validated designConfig tokens and strictly omits any section with no data.
  */
-export function generatePortfolioHtml(data, rawDesignConfig = null) {
+export function generatePortfolioHtml(data, rawDesignConfig = null, extraEmbeddedTracks = []) {
   const {
     name,
     headline,
@@ -376,7 +377,14 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
     }
     .nav-link:hover { color: var(--text); }
 
-    .theme-btn {
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+    }
+
+    .theme-btn, .music-pill-btn {
       border: 1px solid var(--border);
       background: var(--bg-elevated);
       color: var(--text);
@@ -385,9 +393,37 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
       font-size: 0.82rem;
       font-weight: 500;
       cursor: pointer;
-      transition: border-color 0.15s ease, transform 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
     }
-    .theme-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .theme-btn:hover, .music-pill-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .music-pill-btn.playing {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 11px;
+    }
+    .eq-bars span {
+      width: 2px;
+      background: currentColor;
+      border-radius: 2px;
+      height: 3px;
+    }
+    .music-pill-btn.playing .eq-bars span:nth-child(1) { animation: eqBounce 0.7s ease-in-out infinite alternate; }
+    .music-pill-btn.playing .eq-bars span:nth-child(2) { animation: eqBounce 0.55s ease-in-out 0.15s infinite alternate; }
+    .music-pill-btn.playing .eq-bars span:nth-child(3) { animation: eqBounce 0.8s ease-in-out 0.3s infinite alternate; }
+    @keyframes eqBounce {
+      from { height: 3px; }
+      to { height: 11px; }
+    }
 
     /* Hero */
     .hero {
@@ -621,6 +657,103 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
       font-size: 0.86rem;
     }
 
+    /* Navbar-anchored Music Popover */
+    .r2p-music-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      width: 310px;
+      max-width: calc(100vw - 32px);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      z-index: 60;
+    }
+    .r2p-music-popover.open { display: flex; }
+    .r2p-player-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .r2p-controls-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .r2p-icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .r2p-icon-btn:hover { border-color: var(--accent); }
+    .r2p-icon-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .r2p-track-select {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.78rem;
+      outline: none;
+      cursor: pointer;
+    }
+    .r2p-track-select:focus { border-color: var(--accent); }
+    .r2p-vol-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+    .r2p-vol {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+    .r2p-upload-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .r2p-upload-label:hover { border-color: var(--accent); color: var(--accent-text); }
+    .r2p-player-msg {
+      font-size: 0.71rem;
+      color: var(--accent-text);
+      line-height: 1.35;
+    }
+
     @keyframes fadeUp {
       from { opacity: 0; transform: translateY(10px); }
       to { opacity: 1; transform: translateY(0); }
@@ -643,7 +776,38 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
       <nav class="nav-links" aria-label="Portfolio sections">
         ${navHtml}
       </nav>
-      <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme">Light Mode</button>
+      <div class="nav-actions">
+        <button class="music-pill-btn" id="musicToggleBtn" type="button" aria-label="Toggle background music" aria-expanded="false">
+          <span id="musicPillIcon">&#128263;</span>
+          <span>Music</span>
+          <span class="eq-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="Toggle color theme">Light Mode</button>
+
+        <div class="r2p-music-popover" id="r2pMusicPopover" aria-label="Background music controls">
+          <div class="r2p-player-header">
+            <span>Background Music</span>
+            <button type="button" class="r2p-icon-btn" id="r2pClosePopover" aria-label="Close music controls">&times;</button>
+          </div>
+          <div class="r2p-controls-row">
+            <button type="button" class="r2p-icon-btn" id="r2pPrevBtn" aria-label="Previous track" title="Previous">&#9664;</button>
+            <button type="button" class="r2p-icon-btn primary" id="r2pPlayBtn" aria-label="Play or pause">&#9654;</button>
+            <button type="button" class="r2p-icon-btn" id="r2pNextBtn" aria-label="Next track" title="Next">&#9654;&#9654;</button>
+            <button type="button" class="r2p-icon-btn" id="r2pShuffleBtn" aria-label="Random track" title="Random Track">&#8646;</button>
+            <span id="r2pTrackBadge" style="font-size:0.74rem;color:var(--text-muted);margin-left:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:110px;">Midnight Lo-Fi</span>
+          </div>
+          <select id="r2pTrackSelect" class="r2p-track-select" aria-label="Select background track"></select>
+          <div class="r2p-vol-row">
+            <button type="button" class="r2p-icon-btn" id="r2pMuteBtn" aria-label="Mute or unmute">&#128266;</button>
+            <input type="range" min="0" max="100" value="35" class="r2p-vol" id="r2pVolSlider" aria-label="Music volume" />
+          </div>
+          <label class="r2p-upload-label">
+            <span>&#128193; Browse from Device</span>
+            <input type="file" id="r2pAudioUpload" accept="audio/*" style="display:none" />
+          </label>
+          <div class="r2p-player-msg" id="r2pPlayerMsg" role="status"></div>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -685,6 +849,7 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
       <p>&copy; ${new Date().getFullYear()} ${escapeHtml(name)}.</p>
     </div>
   </footer>
+  <audio id="r2pAudioEl"></audio>
 
   <script>
     (function () {
@@ -716,6 +881,220 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
           }
         });
       });
+
+      // Background Music Player (paused by default; inspired by portfolio_website navbar pill)
+      const builtIn = ${JSON.stringify(BUILT_IN_TRACKS)};
+      const extra = ${JSON.stringify(Array.isArray(extraEmbeddedTracks) ? extraEmbeddedTracks : [])};
+      const tracks = builtIn.concat(extra);
+      let activeIndex = 0;
+      let isPlaying = false;
+      let isMuted = false;
+      let volume = 0.35;
+      let audioCtx = null;
+      let masterGain = null;
+      let synthTimer = null;
+      let stepIdx = 0;
+
+      const musicToggleBtn = document.getElementById('musicToggleBtn');
+      const musicPillIcon = document.getElementById('musicPillIcon');
+      const popover = document.getElementById('r2pMusicPopover');
+      const closePopoverBtn = document.getElementById('r2pClosePopover');
+      const prevBtn = document.getElementById('r2pPrevBtn');
+      const playBtn = document.getElementById('r2pPlayBtn');
+      const nextBtn = document.getElementById('r2pNextBtn');
+      const shuffleBtn = document.getElementById('r2pShuffleBtn');
+      const trackBadge = document.getElementById('r2pTrackBadge');
+      const trackSelect = document.getElementById('r2pTrackSelect');
+      const muteBtn = document.getElementById('r2pMuteBtn');
+      const volSlider = document.getElementById('r2pVolSlider');
+      const audioInput = document.getElementById('r2pAudioUpload');
+      const msgEl = document.getElementById('r2pPlayerMsg');
+      const audioEl = document.getElementById('r2pAudioEl');
+
+      function setMsg(text) { msgEl.textContent = text || ''; }
+
+      function stopSynth() {
+        if (synthTimer) {
+          clearInterval(synthTimer);
+          synthTimer = null;
+        }
+      }
+
+      function playSynthStep(track) {
+        if (!audioCtx || !masterGain) return;
+        const now = audioCtx.currentTime;
+        const freq = track.notes[stepIdx % track.notes.length];
+        stepIdx++;
+        const osc = audioCtx.createOscillator();
+        const filter = audioCtx.createBiquadFilter();
+        const env = audioCtx.createGain();
+        osc.type = track.waveform || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(track.filterFreq || 700, now);
+        env.gain.setValueAtTime(0.001, now);
+        env.gain.exponentialRampToValueAtTime(0.22, now + 0.35);
+        env.gain.exponentialRampToValueAtTime(0.001, now + (track.intervalMs / 1000) * 1.15);
+        osc.connect(filter);
+        filter.connect(env);
+        env.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + (track.intervalMs / 1000) * 1.2);
+      }
+
+      function startCurrentTrack() {
+        stopSynth();
+        audioEl.pause();
+        const track = tracks[activeIndex];
+        if (!track) return;
+        setMsg('');
+
+        if (track.type === 'audio') {
+          audioEl.src = track.src;
+          audioEl.loop = true;
+          audioEl.volume = isMuted ? 0 : volume;
+          audioEl.play().catch(function () {
+            isPlaying = false;
+            syncControls();
+            setMsg('Unable to play this audio file.');
+          });
+          return;
+        }
+
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) {
+          setMsg('Web Audio API is not supported in this browser.');
+          return;
+        }
+        if (!audioCtx) {
+          audioCtx = new Ctx();
+          masterGain = audioCtx.createGain();
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        masterGain.gain.setValueAtTime(isMuted ? 0 : volume, audioCtx.currentTime);
+        stepIdx = 0;
+        playSynthStep(track);
+        synthTimer = setInterval(function () { playSynthStep(track); }, track.intervalMs || 1800);
+      }
+
+      function stopAll() {
+        stopSynth();
+        audioEl.pause();
+      }
+
+      function renderSelectOptions() {
+        trackSelect.innerHTML = '';
+        tracks.forEach(function (t, idx) {
+          const opt = document.createElement('option');
+          opt.value = String(idx);
+          opt.textContent = (idx + 1) + '. ' + t.name + (t.mood ? ' — ' + t.mood : '');
+          if (idx === activeIndex) opt.selected = true;
+          trackSelect.appendChild(opt);
+        });
+      }
+
+      function syncControls() {
+        const track = tracks[activeIndex];
+        trackBadge.textContent = track ? track.name : 'Track';
+        playBtn.innerHTML = isPlaying ? '&#10074;&#10074;' : '&#9654;';
+        musicPillIcon.innerHTML = isPlaying && !isMuted ? '&#128266;' : '&#128263;';
+        musicToggleBtn.classList.toggle('playing', isPlaying && !isMuted);
+        muteBtn.innerHTML = isMuted || volume === 0 ? '&#128263;' : '&#128266;';
+        renderSelectOptions();
+      }
+
+      musicToggleBtn.addEventListener('click', function () {
+        const willOpen = !popover.classList.contains('open');
+        popover.classList.toggle('open', willOpen);
+        musicToggleBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      });
+
+      closePopoverBtn.addEventListener('click', function () {
+        popover.classList.remove('open');
+        musicToggleBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      playBtn.addEventListener('click', function () {
+        isPlaying = !isPlaying;
+        if (isPlaying) startCurrentTrack();
+        else stopAll();
+        syncControls();
+      });
+
+      prevBtn.addEventListener('click', function () {
+        activeIndex = (activeIndex - 1 + tracks.length) % tracks.length;
+        if (isPlaying) startCurrentTrack();
+        syncControls();
+      });
+
+      nextBtn.addEventListener('click', function () {
+        activeIndex = (activeIndex + 1) % tracks.length;
+        if (isPlaying) startCurrentTrack();
+        syncControls();
+      });
+
+      shuffleBtn.addEventListener('click', function () {
+        if (tracks.length > 1) {
+          let next = activeIndex;
+          while (next === activeIndex) next = Math.floor(Math.random() * tracks.length);
+          activeIndex = next;
+        }
+        if (isPlaying) startCurrentTrack();
+        syncControls();
+      });
+
+      trackSelect.addEventListener('change', function () {
+        activeIndex = Number(trackSelect.value) || 0;
+        if (isPlaying) startCurrentTrack();
+        syncControls();
+      });
+
+      muteBtn.addEventListener('click', function () {
+        isMuted = !isMuted;
+        const effectiveVol = isMuted ? 0 : volume;
+        audioEl.volume = effectiveVol;
+        if (masterGain && audioCtx) masterGain.gain.setValueAtTime(effectiveVol, audioCtx.currentTime);
+        syncControls();
+      });
+
+      volSlider.addEventListener('input', function () {
+        volume = Number(volSlider.value) / 100;
+        isMuted = volume === 0;
+        audioEl.volume = volume;
+        if (masterGain && audioCtx) masterGain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        syncControls();
+      });
+
+      audioInput.addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const objectUrl = URL.createObjectURL(file);
+        const cleanName = file.name.replace(/\.[^.]+$/, '').slice(0, 32);
+        const newTrack = { id: 'pc-' + Date.now(), name: cleanName, mood: 'Device Audio', type: 'audio', src: objectUrl };
+        tracks.push(newTrack);
+        activeIndex = tracks.length - 1;
+
+        if (file.size < 2 * 1024 * 1024) {
+          const reader = new FileReader();
+          reader.onload = function () {
+            if (typeof reader.result === 'string' && window.parent && window.parent !== window) {
+              window.parent.postMessage({ type: 'r2p-custom-track', track: { id: newTrack.id, name: newTrack.name, mood: 'Embedded Audio', type: 'audio', src: reader.result } }, '*');
+            }
+          };
+          reader.readAsDataURL(file);
+          setMsg('Added "' + cleanName + '" (embeds in .html export).');
+        } else {
+          setMsg('Added "' + cleanName + '" for this session (>= 2 MB files are not embedded in .html).');
+        }
+
+        isPlaying = true;
+        startCurrentTrack();
+        syncControls();
+        e.target.value = '';
+      });
+
+      syncControls();
     })();
   </script>
 </body>

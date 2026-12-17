@@ -39,6 +39,11 @@
 - **Responsive Preview, Smooth Navigation & Dual Exports:**
   - Live **Desktop / Mobile** preview with a Light/Dark theme toggle, `scroll-margin-top` offset, and smooth anchor scrolling across `#about`, `#experience`, `#projects`, `#skills`, `#education`, `#achievements`, and `#contact`.
   - One-click **Download Portfolio (.html)** (zero external CSS/JS dependencies) and **Export `resume.json`** (standard JSON Resume schema compatible with `registry.jsonresume.org` themes).
+- **Google Drive PDF Import:**
+  - Paste any shareable Google Drive PDF link (`Anyone with the link`) right on the upload screen to import and parse it via `POST /api/parse-resume-url` through the exact same PDF + hyperlink + AI/fallback pipeline.
+- **Background Music Player (10 Built-in Tracks + Device Browse):**
+  - Navbar `Music` pill (paused/muted by default) with an animated equalizer indicator and compact popover inspired by `portfolio_website`.
+  - Includes **10 offline Web Audio API tracks** (*Midnight Lo-Fi* through *Morning Breeze*) with Prev/Next/Random, track selector, Volume/Mute, and **Browse from Device** (`accept="audio/*"`), embedding `< 2 MB` uploaded audio into exported `.html` files.
 - **Synthetic Sample Resume:**
   - Includes a one-click **"Try with Sample Resume"** flow powered by `/sample-data/akhil_sharma_sample_resume.pdf` (100% synthetic, anonymized **Akhil Sharma** profile).
 
@@ -187,5 +192,6 @@ Open `http://localhost:5173` in your browser, upload any `.pdf` resume, or click
 - `GET /api/templates` — Returns `{ templates, cached, source }` from the GitHub REST API (1-hour cache) + built-in presets.
 - `GET /api/templates/:id` — Returns `{ template }` metadata for a specific template ID.
 - `POST /api/parse-resume` — Accepts `multipart/form-data` with field `resume` (`.pdf` only, max 10 MB). Returns `{ data, designConfig, html, jsonResume, meta }`.
+- `POST /api/parse-resume-url` — Accepts `{ url }` for a publicly shared Google Drive PDF link and returns `{ data, designConfig, html, jsonResume, meta }`.
 - `POST /api/sample-resume` — Parses `/sample-data/akhil_sharma_sample_resume.pdf` and returns `{ data, designConfig, html, jsonResume, meta }`.
 - `POST /api/render-portfolio` — Re-renders `{ designConfig, html, jsonResume }` for existing parsed `data` using a selected `templateId` or `surpriseMe: true`.

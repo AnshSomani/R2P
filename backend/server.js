@@ -14,6 +14,7 @@ import { getTemplates, getTemplateById, getRandomInspirationTemplate } from './s
 import { validateDesignConfig } from './services/designConfigValidator.js';
 import { toJsonResume } from './services/jsonResumeConverter.js';
 import { normalizePortfolioData } from './services/schemaNormalizer.js';
+import { downloadGoogleDrivePdf } from './services/driveService.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -203,6 +204,21 @@ app.post('/api/parse-resume', (req, res) => {
       return res.status(422).json({ error: err.message || 'Failed to parse resume PDF.' });
     }
   });
+});
+
+app.post('/api/parse-resume-url', async (req, res) => {
+  const { url } = req.body || {};
+  if (!url || typeof url !== 'string' || !url.trim()) {
+    return res.status(400).json({ error: 'Please provide a Google Drive PDF link.' });
+  }
+
+  try {
+    const buffer = await downloadGoogleDrivePdf(url, MAX_FILE_SIZE_BYTES);
+    const result = await processResumeBuffer(buffer);
+    return res.json(result);
+  } catch (err) {
+    return res.status(422).json({ error: err.message || 'Failed to import PDF from Google Drive.' });
+  }
 });
 
 app.post('/api/sample-resume', async (_req, res) => {

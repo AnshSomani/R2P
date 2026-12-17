@@ -24,8 +24,19 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
   const [isApplyingStyle, setIsApplyingStyle] = useState(false);
   const [downloadedHtml, setDownloadedHtml] = useState(false);
   const [downloadedJson, setDownloadedJson] = useState(false);
+  const [embeddedAudioTracks, setEmbeddedAudioTracks] = useState([]);
 
   const { data, html, meta, designConfig, jsonResume } = result;
+
+  useEffect(() => {
+    const onMessage = (event) => {
+      if (event?.data?.type === 'r2p-custom-track' && event.data.track) {
+        setEmbeddedAudioTracks((prev) => [...prev, event.data.track]);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,7 +89,11 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const exportHtml =
+      embeddedAudioTracks.length > 0
+        ? html.replace('const extra = [];', `const extra = ${JSON.stringify(embeddedAudioTracks)};`)
+        : html;
+    const blob = new Blob([exportHtml], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
