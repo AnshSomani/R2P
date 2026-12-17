@@ -14,8 +14,11 @@
 ### 2. Generated Portfolio — Hero, About & Experience
 ![Generated Portfolio Top](./screenshots/02-generated-portfolio-top.png)
 
-### 3. Generated Portfolio — Projects, Skills, Education & Achievements
-![Generated Portfolio Lower Sections](./screenshots/03-generated-portfolio-projects.png)
+### 3. Template Gallery & AI Design Inspiration
+![Template Gallery](./screenshots/03-template-gallery.png)
+
+### 4. Generated Portfolio — Projects, Skills, Education & Achievements
+![Generated Portfolio Lower Sections](./screenshots/04-generated-portfolio-projects.png)
 
 ---
 
@@ -109,7 +112,8 @@ R2P/
 ├── screenshots/
 │   ├── 01-upload-screen.png
 │   ├── 02-generated-portfolio-top.png
-│   └── 03-generated-portfolio-projects.png
+│   ├── 03-template-gallery.png
+│   └── 04-generated-portfolio-projects.png
 ├── .env.example
 ├── .gitignore
 └── README.md
