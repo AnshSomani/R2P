@@ -2,9 +2,26 @@ const CACHE_TTL_MS = 60 * 60 * 1000; // 1 hour
 
 export const BUILTIN_TEMPLATES = [
   {
+    id: 'ansh-signature',
+    name: 'Ansh Signature',
+    description: 'Obsidian canvas with crisp grid lines, cyan-indigo glow, and Space Grotesk typography.',
+    credit: 'Inspired by AnshSomani/portfolio_website',
+    source: 'builtin',
+    stars: null,
+    url: 'https://github.com/AnshSomani/portfolio_website',
+    styleCues: {
+      themeMode: 'dark',
+      accentColor: '#38bdf8',
+      layoutStyle: 'ansh-signature',
+      fontPairing: 'spacegrotesk-inter',
+      mood: 'signature dark engineer, crisp grid, music-ready',
+    },
+  },
+  {
     id: 'modern-dark',
     name: 'Modern Dark',
     description: 'Sleek dark slate canvas with indigo glow, glassmorphic cards, and high-contrast typography.',
+    credit: 'Original R2P Preset',
     source: 'builtin',
     stars: null,
     url: '',
@@ -20,6 +37,7 @@ export const BUILTIN_TEMPLATES = [
     id: 'minimal-clean',
     name: 'Minimal Clean',
     description: 'Crisp editorial light theme with generous whitespace, hairline borders, and focused readability.',
+    credit: 'Original R2P Preset',
     source: 'builtin',
     stars: null,
     url: '',
@@ -35,6 +53,7 @@ export const BUILTIN_TEMPLATES = [
     id: 'developer-split',
     name: 'Developer Split',
     description: 'Two-column hero split with terminal-inspired monospace accents and structured project cards.',
+    credit: 'Original R2P Preset',
     source: 'builtin',
     stars: null,
     url: '',
@@ -50,6 +69,7 @@ export const BUILTIN_TEMPLATES = [
     id: 'bento-grid',
     name: 'Bento Grid',
     description: 'Asymmetric modular bento cards with vibrant emerald accents and compact scannable sections.',
+    credit: 'Original R2P Preset',
     source: 'builtin',
     stars: null,
     url: '',
@@ -59,6 +79,166 @@ export const BUILTIN_TEMPLATES = [
       layoutStyle: 'bento-grid',
       fontPairing: 'spacegrotesk-inter',
       mood: 'modular, bento-style, energetic',
+    },
+  },
+  {
+    id: 'navy-teal',
+    name: 'Navy & Teal',
+    description: 'Deep midnight navy background with mint-teal accents and clean left-accented section headers.',
+    credit: 'Inspired by bchiang7/v4 (MIT)',
+    source: 'builtin',
+    stars: null,
+    url: 'https://github.com/bchiang7/v4',
+    styleCues: {
+      themeMode: 'dark',
+      accentColor: '#2dd4bf',
+      layoutStyle: 'navy-teal',
+      fontPairing: 'inter-mono',
+      mood: 'deep navy, mint teal, classic developer',
+    },
+  },
+  {
+    id: 'monochrome-minimal',
+    name: 'Monochrome Minimal',
+    description: 'Ultra-clean black-and-white editorial layout with sharp typography and zero visual clutter.',
+    credit: 'Inspired by leerob/site (MIT)',
+    source: 'builtin',
+    stars: null,
+    url: 'https://github.com/leerob/site',
+    styleCues: {
+      themeMode: 'light',
+      accentColor: '#171717',
+      layoutStyle: 'monochrome-minimal',
+      fontPairing: 'inter-mono',
+      mood: 'monochrome, minimal, fast editorial',
+    },
+  },
+  {
+    id: 'terminal-cli',
+    name: 'Terminal / CLI',
+    description: 'Phosphor green-on-black hacker aesthetic with monospace typography and command-line prompts.',
+    credit: 'Inspired by terminal-portfolio (MIT)',
+    source: 'builtin',
+    stars: null,
+    url: 'https://github.com/topics/terminal-portfolio',
+    styleCues: {
+      themeMode: 'dark',
+      accentColor: '#22c55e',
+      layoutStyle: 'terminal-cli',
+      fontPairing: 'mono-terminal',
+      mood: 'cli, monospace, green-on-black',
+    },
+  },
+  {
+    id: 'editorial-magazine',
+    name: 'Editorial Magazine',
+    description: 'Warm ivory canvas with classic serif display headings, crisp rules, and crimson accents.',
+    credit: 'Inspired by editorial-cv (Open Source)',
+    source: 'builtin',
+    stars: null,
+    url: '',
+    styleCues: {
+      themeMode: 'light',
+      accentColor: '#be123c',
+      layoutStyle: 'editorial-magazine',
+      fontPairing: 'serif-inter',
+      mood: 'editorial, serif headings, magazine grid',
+    },
+  },
+  {
+    id: 'cyberpunk-neon',
+    name: 'Cyberpunk Neon',
+    description: 'Deep violet-black backdrop with vivid magenta-cyan neon glow and sharp futuristic borders.',
+    credit: 'Inspired by neon-cyberpunk (Open Source)',
+    source: 'builtin',
+    stars: null,
+    url: '',
+    styleCues: {
+      themeMode: 'dark',
+      accentColor: '#d946ef',
+      layoutStyle: 'cyberpunk-neon',
+      fontPairing: 'spacegrotesk-inter',
+      mood: 'neon, cyberpunk, high-energy dark',
+    },
+  },
+  {
+    id: 'nordic-slate',
+    name: 'Nordic Slate',
+    description: 'Cool Scandinavian slate-blue minimalism with calm breathing room and soft rounded cards.',
+    credit: 'Inspired by nordic-minimal (MIT)',
+    source: 'builtin',
+    stars: null,
+    url: '',
+    styleCues: {
+      themeMode: 'light',
+      accentColor: '#2563eb',
+      layoutStyle: 'nordic-slate',
+      fontPairing: 'sora-inter',
+      mood: 'scandinavian, calm, cool slate blue',
+    },
+  },
+  {
+    id: 'warm-paper',
+    name: 'Warm Paper',
+    description: 'Soft cream parchment background with warm terracotta accents and approachable serif touches.',
+    credit: 'Inspired by warm-paper themes (Open Source)',
+    source: 'builtin',
+    stars: null,
+    url: '',
+    styleCues: {
+      themeMode: 'light',
+      accentColor: '#c2410c',
+      layoutStyle: 'warm-paper',
+      fontPairing: 'serif-inter',
+      mood: 'warm cream, terracotta, tactile paper',
+    },
+  },
+  {
+    id: 'glass-aurora',
+    name: 'Glass Aurora',
+    description: 'Soft multi-hue aurora gradient orbs behind frosted translucent cards and violet accents.',
+    credit: 'Inspired by aurora-glass UI (MIT)',
+    source: 'builtin',
+    stars: null,
+    url: '',
+    styleCues: {
+      themeMode: 'dark',
+      accentColor: '#a855f7',
+      layoutStyle: 'glass-aurora',
+      fontPairing: 'sora-inter',
+      mood: 'aurora, frosted glass, violet glow',
+    },
+  },
+  {
+    id: 'brutalist-bold',
+    name: 'Brutalist Bold',
+    description: 'Thick ink borders, sharp corners, and punchy offset shadows on a high-contrast canvas.',
+    credit: 'Inspired by neobrutalism-portfolio (MIT)',
+    source: 'builtin',
+    stars: null,
+    url: '',
+    styleCues: {
+      themeMode: 'light',
+      accentColor: '#2563eb',
+      layoutStyle: 'brutalist-bold',
+      fontPairing: 'spacegrotesk-inter',
+      mood: 'brutalist, bold borders, offset shadows',
+    },
+  },
+  {
+    id: 'corporate-executive',
+    name: 'Corporate Executive',
+    description: 'Crisp white executive layout with royal navy accents and structured top-bordered cards.',
+    credit: 'Inspired by executive-resume (MIT)',
+    source: 'builtin',
+    stars: null,
+    url: '',
+    styleCues: {
+      themeMode: 'light',
+      accentColor: '#1e3a8a',
+      layoutStyle: 'corporate-executive',
+      fontPairing: 'inter-mono',
+      mood: 'executive, structured, royal navy',
     },
   },
 ];
@@ -94,8 +274,8 @@ function inferStyleCuesFromRepo(repo, index) {
 }
 
 /**
- * Fetches curated free HTML portfolio templates from GitHub REST API with 1-hour cache
- * and instant built-in preset fallback.
+ * Returns the 15 curated built-in templates plus optional GitHub open-source inspirations
+ * cached in memory for 1 hour.
  */
 export async function getTemplates() {
   const now = Date.now();
@@ -131,6 +311,7 @@ export async function getTemplates() {
           .replace(/\b\w/g, (c) => c.toUpperCase())
           .slice(0, 42),
         description: (repo.description || 'Open-source HTML portfolio template on GitHub.').slice(0, 140),
+        credit: `GitHub (${repo.full_name || 'Open Source'})`,
         source: 'github',
         stars: repo.stargazers_count || 0,
         url: repo.html_url || '',
@@ -141,7 +322,7 @@ export async function getTemplates() {
       }
     }
   } catch (err) {
-    console.warn('[Template Gallery] GitHub API unreachable or timed out, using built-in presets:', err.message);
+    console.warn('[Template Gallery] GitHub API unreachable or timed out, using 15 built-in presets:', err.message);
   }
 
   const combined = [...BUILTIN_TEMPLATES, ...githubTemplates];

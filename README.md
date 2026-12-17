@@ -49,7 +49,29 @@
 
 ---
 
-## Technology Stack
+### 15 Built-in Portfolio Templates
+
+| # | Template | Style & Palette | Credit / Inspiration |
+| :--- | :--- | :--- | :--- |
+| 1 | **Ansh Signature** | Obsidian grid, cyan-indigo glow, Space Grotesk | Inspired by [`AnshSomani/portfolio_website`](https://github.com/AnshSomani/portfolio_website) |
+| 2 | **Modern Dark** | Dark slate, indigo glassmorphic cards | Original R2P Preset |
+| 3 | **Minimal Clean** | Crisp light editorial, teal hairline borders | Original R2P Preset |
+| 4 | **Developer Split** | Two-column hero split, monospace accents | Original R2P Preset |
+| 5 | **Bento Grid** | Asymmetric modular bento cards, emerald | Original R2P Preset |
+| 6 | **Navy & Teal** | Midnight navy (`#0a192f`), mint teal | Inspired by [`bchiang7/v4`](https://github.com/bchiang7/v4) (MIT) |
+| 7 | **Monochrome Minimal** | Pure black-and-white editorial | Inspired by [`leerob/site`](https://github.com/leerob/site) (MIT) |
+| 8 | **Terminal / CLI** | Phosphor green-on-black, `$ ` prompts | Inspired by `terminal-portfolio` (MIT) |
+| 9 | **Editorial Magazine** | Warm ivory, serif headings, crimson rules | Inspired by `editorial-cv` (Open Source) |
+| 10 | **Cyberpunk Neon** | Violet-black, magenta & cyan neon glow | Inspired by `neon-cyberpunk` (Open Source) |
+| 11 | **Nordic Slate** | Cool slate-blue Scandinavian minimalism | Inspired by `nordic-minimal` (MIT) |
+| 12 | **Warm Paper** | Cream parchment, terracotta accents | Inspired by `warm-paper` (Open Source) |
+| 13 | **Glass Aurora** | Multi-orb aurora backdrop, frosted glass | Inspired by `aurora-glass` (MIT) |
+| 14 | **Brutalist Bold** | Thick ink borders, sharp offset shadows | Inspired by `neobrutalism-portfolio` (MIT) |
+| 15 | **Corporate Executive** | Crisp white, royal navy top-bordered cards | Inspired by `executive-resume` (MIT) |
+
+---
+
+## Technology Stack & Technical Changes
 
 | Layer | Technologies & Implementation Details |
 | :--- | :--- |

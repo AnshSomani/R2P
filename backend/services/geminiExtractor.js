@@ -9,11 +9,12 @@ const DESIGN_CONFIG_SCHEMA = {
     accentColor: { type: SchemaType.STRING, description: 'High-contrast 6-digit hex color like #6366f1' },
     layoutStyle: {
       type: SchemaType.STRING,
-      description: 'Must be one of: "modern-dark", "minimal-clean", "developer-split", "bento-grid"',
+      description:
+        'Must be one of the 15 supported layouts: "ansh-signature", "modern-dark", "minimal-clean", "developer-split", "bento-grid", "navy-teal", "monochrome-minimal", "terminal-cli", "editorial-magazine", "cyberpunk-neon", "nordic-slate", "warm-paper", "glass-aurora", "brutalist-bold", "corporate-executive"',
     },
     fontPairing: {
       type: SchemaType.STRING,
-      description: 'Must be one of: "inter-mono", "sora-inter", "spacegrotesk-inter"',
+      description: 'Must be one of: "inter-mono", "sora-inter", "spacegrotesk-inter", "serif-inter", "mono-terminal"',
     },
     heroTagline: {
       type: SchemaType.STRING,

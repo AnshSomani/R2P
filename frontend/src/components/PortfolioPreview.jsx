@@ -244,7 +244,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
             <div className="mx-auto max-w-7xl space-y-2.5">
               <div className="flex items-center justify-between">
                 <p className="text-xs font-semibold text-slate-300">
-                  Template Gallery &amp; Open-Source Design Inspirations
+                  Template Gallery ({templates.length} Templates)
                 </p>
                 <button
                   type="button"
@@ -260,7 +260,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
                   Loading templates...
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 max-h-48 overflow-y-auto px-1 py-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 max-h-60 overflow-y-auto px-1.5 py-1.5">
                   {templates.map((tpl) => {
                     const isActive = designConfig?.inspirationSource === tpl.name;
                     return (
@@ -283,10 +283,10 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
                           />
                         </div>
                         <p className="text-[11px] text-slate-400 line-clamp-2">{tpl.description}</p>
-                        <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
-                          <span>{tpl.source === 'github' ? 'GitHub Template' : 'Built-in Preset'}</span>
+                        <div className="mt-2 flex items-center justify-between gap-1 text-[10px] text-slate-500">
+                          <span className="truncate">{tpl.credit || (tpl.source === 'github' ? 'GitHub Template' : 'Built-in Preset')}</span>
                           {tpl.stars !== null && (
-                            <span className="inline-flex items-center gap-0.5 text-amber-300/80">
+                            <span className="inline-flex items-center gap-0.5 text-amber-300/80 shrink-0">
                               <Star className="w-2.5 h-2.5" />
                               {tpl.stars}
                             </span>
@@ -331,7 +331,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
             </div>
 
             <iframe
-              key={`${designConfig?.inspirationSource || 'default'}-${designConfig?.layoutStyle || 'modern-dark'}-${designConfig?.accentColor || '#6366f1'}-${designConfig?.themeMode || 'dark'}`}
+              key={`${designConfig?.inspirationSource || 'default'}-${designConfig?.layoutStyle || 'modern-dark'}-${designConfig?.accentColor || '#6366f1'}-${designConfig?.themeMode || 'dark'}-${designConfig?.fontPairing || 'inter-mono'}`}
               title="Generated Portfolio Preview"
               srcDoc={html}
               className="w-full flex-1 bg-slate-950 border-0"

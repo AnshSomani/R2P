@@ -1,6 +1,28 @@
 const ALLOWED_THEMES = new Set(['dark', 'light']);
-const ALLOWED_LAYOUTS = new Set(['modern-dark', 'minimal-clean', 'developer-split', 'bento-grid']);
-const ALLOWED_FONTS = new Set(['inter-mono', 'sora-inter', 'spacegrotesk-inter']);
+const ALLOWED_LAYOUTS = new Set([
+  'ansh-signature',
+  'modern-dark',
+  'minimal-clean',
+  'developer-split',
+  'bento-grid',
+  'navy-teal',
+  'monochrome-minimal',
+  'terminal-cli',
+  'editorial-magazine',
+  'cyberpunk-neon',
+  'nordic-slate',
+  'warm-paper',
+  'glass-aurora',
+  'brutalist-bold',
+  'corporate-executive',
+]);
+const ALLOWED_FONTS = new Set([
+  'inter-mono',
+  'sora-inter',
+  'spacegrotesk-inter',
+  'serif-inter',
+  'mono-terminal',
+]);
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
 /**
