@@ -83,17 +83,20 @@ R2P/
 │   ├── scripts/
 │   │   └── generateSamplePdf.js         # Generates synthetic sample PDF resume
 │   ├── services/
+│   │   ├── designConfigValidator.js     # Allowlist & hex validator for AI designConfig
 │   │   ├── fallbackExtractor.js         # Deterministic regex/heuristic parser
-│   │   ├── geminiExtractor.js           # Gemini Flash structured JSON extractor
+│   │   ├── geminiExtractor.js           # Gemini Flash structured JSON & design extractor
+│   │   ├── jsonResumeConverter.js       # Converts parsed data to JSON Resume schema
 │   │   ├── pdfExtractor.js              # pdf-parse + pdfjs-dist text extractor
 │   │   ├── portfolioHtmlGenerator.js    # Self-contained static HTML generator
-│   │   └── schemaNormalizer.js          # Schema sanitizer & URL normalizer
+│   │   ├── schemaNormalizer.js          # Schema sanitizer & URL normalizer
+│   │   └── templateService.js           # GitHub REST API template gallery + presets
 │   ├── package.json
 │   └── server.js                        # Express API server
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── PortfolioPreview.jsx     # Live Desktop/Mobile preview, JSON view, .html download
+│   │   │   ├── PortfolioPreview.jsx     # Live preview, Template Gallery, .html & resume.json export
 │   │   │   └── UploadView.jsx           # Drag-and-drop PDF upload & multi-step loader
 │   │   ├── App.jsx
 │   │   ├── index.css
