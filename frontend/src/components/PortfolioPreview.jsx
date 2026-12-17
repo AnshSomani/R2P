@@ -22,6 +22,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
   const [templates, setTemplates] = useState([]);
   const [templatesLoading, setTemplatesLoading] = useState(false);
   const [isApplyingStyle, setIsApplyingStyle] = useState(false);
+  const [styleError, setStyleError] = useState('');
   const [downloadedHtml, setDownloadedHtml] = useState(false);
   const [downloadedJson, setDownloadedJson] = useState(false);
   const [embeddedAudioTracks, setEmbeddedAudioTracks] = useState([]);
@@ -58,6 +59,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
   }, []);
 
   const handleApplyTemplate = async ({ templateId = null, surpriseMe = false }) => {
+    setStyleError('');
     setIsApplyingStyle(true);
     try {
       const res = await fetch('/api/render-portfolio', {
@@ -71,7 +73,10 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
         }),
       });
       const payload = await res.json();
-      if (res.ok && payload.html) {
+      if (!res.ok) {
+        throw new Error(payload?.error || 'Failed to apply template.');
+      }
+      if (payload.html) {
         onUpdateResult((prev) => ({
           ...prev,
           html: payload.html,
@@ -79,6 +84,8 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
           jsonResume: payload.jsonResume,
         }));
       }
+    } catch (err) {
+      setStyleError(err.message || 'Unable to switch template. Ensure the backend server is running.');
     } finally {
       setIsApplyingStyle(false);
     }
@@ -304,6 +311,11 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
 
       {/* Main Preview Area */}
       <main className="flex-1 flex flex-col items-center justify-start p-4 sm:p-6 bg-slate-950 overflow-hidden">
+        {styleError && (
+          <div className="w-full max-w-6xl mb-4 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-2.5 text-xs text-rose-200">
+            {styleError}
+          </div>
+        )}
         {meta?.warning && (
           <div className="w-full max-w-6xl mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
             {meta.warning}
