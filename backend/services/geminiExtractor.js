@@ -147,7 +147,7 @@ function parseGeminiJson(rawText) {
   return JSON.parse(cleaned);
 }
 
-const GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+const GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview'];
 
 async function generateWithModelFallback(genAI, prompt, schema, temperature = 0.15) {
   let lastError = null;
@@ -161,7 +161,7 @@ async function generateWithModelFallback(genAI, prompt, schema, temperature = 0.
           temperature,
         },
       });
-      const result = await model.generateContent(prompt, { timeout: 10000 });
+      const result = await model.generateContent(prompt, { timeout: 15000 });
       return { text: result.response.text(), modelUsed: modelName };
     } catch (err) {
       lastError = err;
