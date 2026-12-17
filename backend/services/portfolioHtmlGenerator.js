@@ -237,7 +237,14 @@ export function generatePortfolioHtml(data, rawDesignConfig = null) {
               <h3>${escapeHtml(cert.title)}</h3>
               ${cert.issuer ? `<p class="company">${escapeHtml(cert.issuer)}</p>` : ''}
             </div>
-            ${cert.date ? `<span class="badge">${escapeHtml(cert.date)}</span>` : ''}
+            <div class="project-links">
+              ${cert.date ? `<span class="badge">${escapeHtml(cert.date)}</span>` : ''}
+              ${
+                cert.url
+                  ? `<a href="${escapeHtml(cert.url)}" target="_blank" rel="noopener noreferrer" class="icon-link">Credential &#8599;</a>`
+                  : ''
+              }
+            </div>
           </div>
         </article>`
           )

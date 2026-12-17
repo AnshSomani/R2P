@@ -5,9 +5,19 @@ const require = createRequire(import.meta.url);
 // Import internal parser directly to avoid pdf-parse's index.js test-file side effect
 const pdfParse = require('pdf-parse/lib/pdf-parse.js');
 
+function normalizeExtractedLink(rawUrl) {
+  if (typeof rawUrl !== 'string') return '';
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  if (/^mailto:/i.test(trimmed)) return trimmed;
+  if (/^www\./i.test(trimmed)) return `https://${trimmed}`;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return '';
+}
+
 /**
- * Extracts text using pdfjs-dist with coordinate-aware horizontal and vertical spacing
- * so words are not concatenated across PDF text runs and wrapped lines remain structured.
+ * Extracts text and embedded Link annotations using pdfjs-dist with coordinate-aware spacing
+ * so words are not concatenated and hidden PDF hyperlinks are preserved.
  */
 async function extractWithPdfJs(buffer) {
   const loadingTask = pdfjsLib.getDocument({
@@ -17,6 +27,8 @@ async function extractWithPdfJs(buffer) {
   });
   const doc = await loadingTask.promise;
   const pageTexts = [];
+  const seenLinks = new Set();
+  const embeddedLinks = [];
 
   for (let pageNum = 1; pageNum <= doc.numPages; pageNum++) {
     const page = await doc.getPage(pageNum);
@@ -68,20 +80,36 @@ async function extractWithPdfJs(buffer) {
 
     if (currentLine.trim()) lines.push(currentLine.trim());
     pageTexts.push(lines.join('\n'));
+
+    // Extract embedded PDF Link annotations (e.g. "GitHub", "Live Demo", mailto:, certificates)
+    try {
+      const annotations = await page.getAnnotations();
+      for (const annot of annotations) {
+        if (annot?.subtype !== 'Link') continue;
+        const normalized = normalizeExtractedLink(annot.url || annot.unsafeUrl);
+        if (normalized && !seenLinks.has(normalized.toLowerCase())) {
+          seenLinks.add(normalized.toLowerCase());
+          embeddedLinks.push(normalized);
+        }
+      }
+    } catch (_annotErr) {
+      // Ignore annotation errors on malformed pages while preserving extracted text
+    }
   }
 
   return {
     text: pageTexts.join('\n\n'),
     numPages: doc.numPages,
+    embeddedLinks,
   };
 }
 
 /**
- * Extracts and normalizes raw text from a PDF buffer.
+ * Extracts and normalizes raw text and embedded hyperlinks from a PDF buffer.
  * Uses coordinate-aware pdfjs-dist first to avoid word-concatenation bugs,
  * with pdf-parse as fallback.
  * @param {Buffer} buffer - Uploaded PDF file buffer.
- * @returns {Promise<{ text: string, numPages: number }>}
+ * @returns {Promise<{ text: string, numPages: number, embeddedLinks: string[] }>}
  */
 export async function extractTextFromPdf(buffer) {
   if (!buffer || buffer.length === 0) {
@@ -96,11 +124,13 @@ export async function extractTextFromPdf(buffer) {
 
   let rawText = '';
   let numPages = 1;
+  let embeddedLinks = [];
 
   try {
     const parsed = await extractWithPdfJs(buffer);
     rawText = parsed.text;
     numPages = parsed.numPages;
+    embeddedLinks = parsed.embeddedLinks;
   } catch (_pdfJsErr) {
     try {
       const fallbackParsed = await pdfParse(buffer);
@@ -113,7 +143,7 @@ export async function extractTextFromPdf(buffer) {
     }
   }
 
-  const normalizedText = rawText
+  let normalizedText = rawText
     .replace(/\r\n/g, '\n')
     .replace(/\u00a0/g, ' ')
     .replace(/[ \t]+/g, ' ')
@@ -126,8 +156,14 @@ export async function extractTextFromPdf(buffer) {
     );
   }
 
+  if (embeddedLinks.length > 0) {
+    const linksBlock = embeddedLinks.map((link) => `- ${link}`).join('\n');
+    normalizedText = `${normalizedText}\n\n[EMBEDDED HYPERLINKS FOUND IN PDF]\n${linksBlock}`;
+  }
+
   return {
     text: normalizedText,
     numPages,
+    embeddedLinks,
   };
 }

@@ -62,7 +62,7 @@ function formatGeminiWarning(err) {
 }
 
 async function processResumeBuffer(buffer) {
-  const { text, numPages } = await extractTextFromPdf(buffer);
+  const { text, numPages, embeddedLinks } = await extractTextFromPdf(buffer);
   const apiKey = getConfiguredApiKey();
   const inspirationTemplate = await getRandomInspirationTemplate();
 
@@ -80,7 +80,7 @@ async function processResumeBuffer(buffer) {
     } catch (err) {
       const status = err?.status ? ` (${err.status})` : '';
       console.warn(`[Gemini Fallback] Gemini extraction failed${status}:`, err?.message || err);
-      data = extractWithFallback(text);
+      data = extractWithFallback(text, embeddedLinks);
       designConfig = validateDesignConfig(null, inspirationTemplate, data.headline);
       extractionMethod = 'fallback';
       warning = formatGeminiWarning(err);

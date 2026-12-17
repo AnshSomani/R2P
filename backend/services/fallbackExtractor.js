@@ -101,6 +101,7 @@ function parseExperienceSection(lines) {
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line || isAllCapsSubheader(line)) continue;
+    if (/^(source code|github|live demo|demo|repo|repository|view live|view code)$/i.test(line)) continue;
 
     const isBullet = BULLET_PREFIX_REGEX.test(line);
     if (isBullet && current) {
@@ -145,6 +146,7 @@ function parseEducationSection(lines) {
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line || isAllCapsSubheader(line)) continue;
+    if (/^(source code|github|live demo|demo|repo|repository|view live|view code)$/i.test(line)) continue;
 
     const gpaMatch = line.match(/(?:CGPA|GPA|Grade|Percentage)[:\s]*([0-9.]+\s*(?:\/\s*[0-9.]+|%)?)/i);
     const dateMatch = line.match(DATE_RANGE_REGEX) || line.match(SINGLE_DATE_REGEX);
@@ -194,6 +196,7 @@ function parseProjectsSection(lines) {
   for (const rawLine of lines) {
     const line = rawLine.trim();
     if (!line || isAllCapsSubheader(line)) continue;
+    if (/^(source code|github|live demo|demo|repo|repository|view live|view code)$/i.test(line)) continue;
 
     const isBullet = BULLET_PREFIX_REGEX.test(line);
     const urlMatches = line.match(/https?:\/\/[^\s|,;)]+/gi) || [];
@@ -281,12 +284,76 @@ function parseCertificationsSection(lines) {
   });
 }
 
+function enrichWithEmbeddedLinks(result, embeddedLinks) {
+  if (!Array.isArray(embeddedLinks) || embeddedLinks.length === 0) return result;
+
+  const unused = [];
+  for (const link of embeddedLinks) {
+    if (/^mailto:/i.test(link)) {
+      if (!result.contact.email) {
+        result.contact.email = link.replace(/^mailto:/i, '').trim();
+      }
+      continue;
+    }
+    if (/github\.com\/[a-zA-Z0-9_-]+\/?$/i.test(link)) {
+      if (!result.contact.github) result.contact.github = link;
+      continue;
+    }
+    if (/linkedin\.com\/in\//i.test(link)) {
+      if (!result.contact.linkedin) result.contact.linkedin = link;
+      continue;
+    }
+    unused.push(link);
+  }
+
+  for (const link of unused) {
+    const lower = link.toLowerCase();
+    const isRepo = /github\.com|gitlab\.com|bitbucket\.org/i.test(lower);
+
+    // Match against projects by title words
+    const matchedProj = result.projects.find((p) => {
+      const words = (p.title || '').toLowerCase().split(/\s+/).filter((w) => w.length >= 3);
+      return words.some((w) => lower.includes(w));
+    });
+
+    if (matchedProj) {
+      if (isRepo && !matchedProj.repoUrl) {
+        matchedProj.repoUrl = link;
+        continue;
+      }
+      if (!isRepo && !matchedProj.liveUrl) {
+        matchedProj.liveUrl = link;
+        continue;
+      }
+    }
+
+    // Match against certifications by issuer/title words or credential domains
+    const matchedCert = result.certifications_and_achievements.find((c) => {
+      const words = `${c.title || ''} ${c.issuer || ''}`.toLowerCase().split(/\s+/).filter((w) => w.length >= 3);
+      return words.some((w) => lower.includes(w)) || /credly|coursera|udemy|verify|certificate|credential/i.test(lower);
+    });
+
+    if (matchedCert && !matchedCert.url) {
+      matchedCert.url = link;
+      continue;
+    }
+
+    if (!isRepo && !result.contact.website) {
+      result.contact.website = link;
+    }
+  }
+
+  return result;
+}
+
 /**
  * Heuristic/regex fallback parser used when GEMINI_API_KEY is not configured.
  * @param {string} resumeText
+ * @param {string[]} embeddedLinks
  */
-export function extractWithFallback(resumeText) {
-  const lines = resumeText
+export function extractWithFallback(resumeText, embeddedLinks = []) {
+  const cleanText = resumeText.replace(/\n*\[EMBEDDED HYPERLINKS FOUND IN PDF\][\s\S]*$/i, '').trim();
+  const lines = cleanText
     .split('\n')
     .map((l) => l.trim())
     .filter(Boolean);
@@ -325,7 +392,7 @@ export function extractWithFallback(resumeText) {
 
   const about = sections.about.join(' ').trim();
 
-  return normalizePortfolioData({
+  const parsed = {
     name: nameLine,
     headline: headlineCandidate || '',
     about,
@@ -335,5 +402,7 @@ export function extractWithFallback(resumeText) {
     skills: parseSkillsSection(sections.skills),
     projects: parseProjectsSection(sections.projects),
     certifications_and_achievements: parseCertificationsSection(sections.certifications),
-  });
+  };
+
+  return normalizePortfolioData(enrichWithEmbeddedLinks(parsed, embeddedLinks));
 }

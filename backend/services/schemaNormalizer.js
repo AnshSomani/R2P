@@ -93,6 +93,7 @@ export function normalizePortfolioData(raw) {
           title: cleanStr(cert?.title),
           issuer: cleanStr(cert?.issuer),
           date: cleanStr(cert?.date),
+          url: normalizeUrl(cert?.url),
         }))
         .filter((cert) => cert.title)
     : [];

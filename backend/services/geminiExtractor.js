@@ -119,8 +119,9 @@ const RESUME_SCHEMA = {
           title: { type: SchemaType.STRING },
           issuer: { type: SchemaType.STRING },
           date: { type: SchemaType.STRING },
+          url: { type: SchemaType.STRING },
         },
-        required: ['title', 'issuer', 'date'],
+        required: ['title', 'issuer', 'date', 'url'],
       },
     },
     designConfig: DESIGN_CONFIG_SCHEMA,
@@ -193,7 +194,8 @@ STRICT RULES:
 2. If a field or section is not present in the resume, return an empty string "" for string fields or an empty array [] for list fields.
 3. For "headline", use the candidate's stated title/role if present, or a concise factual role derived from their primary experience.
 4. For "about", extract their summary/objective if present, or write a concise 2-sentence factual summary based strictly on the resume.
-5. For "designConfig", pick a high-contrast hex accentColor, themeMode ("dark" or "light"), layoutStyle ("modern-dark", "minimal-clean", "developer-split", or "bento-grid"), fontPairing ("inter-mono", "sora-inter", or "spacegrotesk-inter"), a factual heroTagline (max 80 chars), and set inspirationSource to "${inspirationTemplate?.name || 'Modern Dark'}".
+5. If an "[EMBEDDED HYPERLINKS FOUND IN PDF]" block is present, map those real extracted URLs accurately to contact.email (from mailto:), contact.github, contact.linkedin, contact.website, projects[].repoUrl, projects[].liveUrl, and certifications_and_achievements[].url based on URL path/domain context.
+6. For "designConfig", pick a high-contrast hex accentColor, themeMode ("dark" or "light"), layoutStyle ("modern-dark", "minimal-clean", "developer-split", or "bento-grid"), fontPairing ("inter-mono", "sora-inter", or "spacegrotesk-inter"), a factual heroTagline (max 80 chars), and set inspirationSource to "${inspirationTemplate?.name || 'Modern Dark'}".
 
 ${templateCueText}
 
