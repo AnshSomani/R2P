@@ -7,9 +7,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { extractTextFromPdf } from './services/pdfExtractor.js';
-import { extractWithGemini } from './services/geminiExtractor.js';
+import { extractWithGemini, generateDesignInspirationWithGemini } from './services/geminiExtractor.js';
 import { extractWithFallback } from './services/fallbackExtractor.js';
 import { generatePortfolioHtml } from './services/portfolioHtmlGenerator.js';
+import { getTemplates, getTemplateById, getRandomInspirationTemplate } from './services/templateService.js';
+import { validateDesignConfig } from './services/designConfigValidator.js';
+import { toJsonResume } from './services/jsonResumeConverter.js';
+import { normalizePortfolioData } from './services/schemaNormalizer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,44 +38,63 @@ const upload = multer({
   },
 });
 
+function getConfiguredApiKey() {
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  return apiKey && apiKey !== 'your_api_key_here' ? apiKey : '';
+}
+
+function formatGeminiWarning(err) {
+  const status = err?.status ? ` (${err.status})` : '';
+  const reason = err?.message || 'Unknown Gemini API error';
+  if (err?.status === 403 || /billing|free tier/i.test(reason)) {
+    return 'Gemini API returned 403 (free tier unavailable / billing required for this API key); used built-in heuristic parser instead.';
+  }
+  if (err?.status === 400 || err?.status === 401 || /API_KEY_INVALID|API key not valid/i.test(reason)) {
+    return 'Gemini API key is invalid or unauthorized; used built-in heuristic parser instead.';
+  }
+  if (err?.status === 429) {
+    return 'Gemini API rate limit or quota exceeded; used built-in heuristic parser instead.';
+  }
+  return `Gemini API error${status}: ${reason.slice(0, 140)} — used built-in heuristic parser instead.`;
+}
+
 async function processResumeBuffer(buffer) {
   const { text, numPages } = await extractTextFromPdf(buffer);
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
-  const hasValidApiKey = apiKey && apiKey !== 'your_api_key_here';
+  const apiKey = getConfiguredApiKey();
+  const inspirationTemplate = await getRandomInspirationTemplate();
 
   let data;
+  let designConfig;
   let extractionMethod = 'fallback';
   let warning = null;
 
-  if (hasValidApiKey) {
+  if (apiKey) {
     try {
-      data = await extractWithGemini(text, apiKey);
+      const geminiResult = await extractWithGemini(text, apiKey, inspirationTemplate);
+      data = geminiResult.data;
+      designConfig = geminiResult.designConfig;
       extractionMethod = 'gemini-3.5-flash-lite';
     } catch (err) {
       const status = err?.status ? ` (${err.status})` : '';
-      const reason = err?.message || 'Unknown Gemini API error';
-      console.warn(`[Gemini Fallback] Gemini extraction failed${status}:`, reason);
+      console.warn(`[Gemini Fallback] Gemini extraction failed${status}:`, err?.message || err);
       data = extractWithFallback(text);
+      designConfig = validateDesignConfig(null, inspirationTemplate, data.headline);
       extractionMethod = 'fallback';
-      if (err?.status === 403 || /billing|free tier/i.test(reason)) {
-        warning = 'Gemini API returned 403 (free tier unavailable / billing required for this API key); used built-in heuristic parser instead.';
-      } else if (err?.status === 400 || err?.status === 401 || /API_KEY_INVALID|API key not valid/i.test(reason)) {
-        warning = 'Gemini API key is invalid or unauthorized; used built-in heuristic parser instead.';
-      } else if (err?.status === 429) {
-        warning = 'Gemini API rate limit or quota exceeded; used built-in heuristic parser instead.';
-      } else {
-        warning = `Gemini API error${status}: ${reason.slice(0, 140)} — used built-in heuristic parser instead.`;
-      }
+      warning = formatGeminiWarning(err);
     }
   } else {
     data = extractWithFallback(text);
+    designConfig = validateDesignConfig(null, inspirationTemplate, data.headline);
   }
 
-  const html = generatePortfolioHtml(data);
+  const html = generatePortfolioHtml(data, designConfig);
+  const jsonResume = toJsonResume(data);
 
   return {
     data,
+    designConfig,
     html,
+    jsonResume,
     meta: {
       extractionMethod,
       numPages,
@@ -82,11 +105,78 @@ async function processResumeBuffer(buffer) {
 }
 
 app.get('/api/health', (_req, res) => {
-  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
   res.json({
     status: 'ok',
-    geminiConfigured: Boolean(apiKey && apiKey !== 'your_api_key_here'),
+    geminiConfigured: Boolean(getConfiguredApiKey()),
   });
+});
+
+app.get('/api/templates', async (_req, res) => {
+  try {
+    const result = await getTemplates();
+    res.json(result);
+  } catch (err) {
+    res.status(500).json({ error: `Failed to fetch templates: ${err.message}` });
+  }
+});
+
+app.get('/api/templates/:id', async (req, res) => {
+  try {
+    const template = await getTemplateById(req.params.id);
+    if (!template) {
+      return res.status(404).json({ error: 'Template not found.' });
+    }
+    res.json({ template });
+  } catch (err) {
+    res.status(500).json({ error: `Failed to fetch template: ${err.message}` });
+  }
+});
+
+app.post('/api/render-portfolio', async (req, res) => {
+  try {
+    const { data: rawData, templateId, surpriseMe, currentInspiration } = req.body || {};
+    if (!rawData || typeof rawData !== 'object') {
+      return res.status(400).json({ error: 'Portfolio data is required to render.' });
+    }
+
+    const data = normalizePortfolioData(rawData);
+    let template = null;
+
+    if (surpriseMe) {
+      const { templates } = await getTemplates();
+      const current = templates.find((t) => t.name === currentInspiration);
+      template = await getRandomInspirationTemplate(current?.id || null);
+    } else if (templateId) {
+      template = await getTemplateById(templateId);
+      if (!template) {
+        return res.status(404).json({ error: 'Selected template was not found.' });
+      }
+    }
+
+    let designConfig;
+    const apiKey = getConfiguredApiKey();
+
+    if (surpriseMe && apiKey && template) {
+      try {
+        designConfig = await generateDesignInspirationWithGemini(data, template, apiKey);
+      } catch (_err) {
+        designConfig = validateDesignConfig(null, template, data.headline);
+      }
+    } else {
+      designConfig = validateDesignConfig(null, template, data.headline);
+    }
+
+    const html = generatePortfolioHtml(data, designConfig);
+    const jsonResume = toJsonResume(data);
+
+    res.json({
+      designConfig,
+      html,
+      jsonResume,
+    });
+  } catch (err) {
+    res.status(500).json({ error: `Failed to render portfolio: ${err.message}` });
+  }
 });
 
 app.post('/api/parse-resume', (req, res) => {

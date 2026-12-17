@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Download,
   Monitor,
@@ -8,16 +8,72 @@ import {
   Sparkles,
   X,
   Check,
+  Palette,
+  Wand2,
+  FileJson,
+  Star,
+  Loader2,
 } from 'lucide-react';
 
-export default function PortfolioPreview({ result, onReset }) {
+export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
   const [viewport, setViewport] = useState('desktop'); // 'desktop' | 'mobile'
   const [showJson, setShowJson] = useState(false);
-  const [downloaded, setDownloaded] = useState(false);
+  const [showTemplates, setShowTemplates] = useState(false);
+  const [templates, setTemplates] = useState([]);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+  const [isApplyingStyle, setIsApplyingStyle] = useState(false);
+  const [downloadedHtml, setDownloadedHtml] = useState(false);
+  const [downloadedJson, setDownloadedJson] = useState(false);
 
-  const { data, html, meta } = result;
+  const { data, html, meta, designConfig, jsonResume } = result;
 
-  const handleDownload = () => {
+  useEffect(() => {
+    let cancelled = false;
+    setTemplatesLoading(true);
+    fetch('/api/templates')
+      .then((res) => res.json())
+      .then((payload) => {
+        if (!cancelled && Array.isArray(payload?.templates)) {
+          setTemplates(payload.templates);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setTemplatesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleApplyTemplate = async ({ templateId = null, surpriseMe = false }) => {
+    setIsApplyingStyle(true);
+    try {
+      const res = await fetch('/api/render-portfolio', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          data,
+          templateId,
+          surpriseMe,
+          currentInspiration: designConfig?.inspirationSource || '',
+        }),
+      });
+      const payload = await res.json();
+      if (res.ok && payload.html) {
+        onUpdateResult({
+          ...result,
+          html: payload.html,
+          designConfig: payload.designConfig,
+          jsonResume: payload.jsonResume,
+        });
+      }
+    } finally {
+      setIsApplyingStyle(false);
+    }
+  };
+
+  const handleDownloadHtml = () => {
     const slug = (data?.name || 'portfolio')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
@@ -31,8 +87,23 @@ export default function PortfolioPreview({ result, onReset }) {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    setDownloaded(true);
-    setTimeout(() => setDownloaded(false), 2500);
+    setDownloadedHtml(true);
+    setTimeout(() => setDownloadedHtml(false), 2500);
+  };
+
+  const handleDownloadJsonResume = () => {
+    const payload = jsonResume || data;
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'resume.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    setDownloadedJson(true);
+    setTimeout(() => setDownloadedJson(false), 2500);
   };
 
   return (
@@ -40,18 +111,24 @@ export default function PortfolioPreview({ result, onReset }) {
       {/* Top Control Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-900/90 backdrop-blur">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          {/* Left: Candidate & Parser Info */}
+          {/* Left: Candidate & Inspiration Info */}
           <div className="flex items-center gap-3">
             <div className="h-8 w-8 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-300 font-bold text-sm">
               {(data?.name || 'P').charAt(0).toUpperCase()}
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-sm font-semibold text-white">{data?.name || 'Generated Portfolio'}</h1>
                 <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 border border-indigo-500/30 px-2 py-0.5 text-[11px] font-medium text-indigo-300">
                   <Sparkles className="w-3 h-3" />
                   {meta?.extractionMethod?.startsWith('gemini') ? meta.extractionMethod : 'Heuristic Parser'}
                 </span>
+                {designConfig?.inspirationSource && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 px-2 py-0.5 text-[11px] font-medium text-cyan-300">
+                    <Palette className="w-3 h-3" />
+                    Inspired by: {designConfig.inspirationSource}
+                  </span>
+                )}
               </div>
               <p className="text-xs text-slate-400">
                 {meta?.numPages ? `${meta.numPages} page PDF` : 'Resume'} &bull; {meta?.extractedChars || 0} chars extracted
@@ -65,9 +142,7 @@ export default function PortfolioPreview({ result, onReset }) {
               type="button"
               onClick={() => setViewport('desktop')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                viewport === 'desktop'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-400 hover:text-slate-200'
+                viewport === 'desktop' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Monitor className="w-3.5 h-3.5" />
@@ -77,9 +152,7 @@ export default function PortfolioPreview({ result, onReset }) {
               type="button"
               onClick={() => setViewport('mobile')}
               className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                viewport === 'mobile'
-                  ? 'bg-indigo-600 text-white'
-                  : 'text-slate-400 hover:text-slate-200'
+                viewport === 'mobile' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Smartphone className="w-3.5 h-3.5" />
@@ -88,7 +161,30 @@ export default function PortfolioPreview({ result, onReset }) {
           </div>
 
           {/* Right: Actions */}
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowTemplates((v) => !v)}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                showTemplates
+                  ? 'border-indigo-500 bg-indigo-500/20 text-indigo-200'
+                  : 'border-slate-700 bg-slate-800/80 hover:bg-slate-800 text-slate-200'
+              }`}
+            >
+              <Palette className="w-3.5 h-3.5" />
+              Templates
+            </button>
+
+            <button
+              type="button"
+              disabled={isApplyingStyle}
+              onClick={() => handleApplyTemplate({ surpriseMe: true })}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/35 bg-cyan-500/10 hover:bg-cyan-500/20 px-3 py-2 text-xs font-medium text-cyan-200 transition-colors cursor-pointer disabled:opacity-50"
+            >
+              {isApplyingStyle ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Wand2 className="w-3.5 h-3.5" />}
+              Surprise Me (AI Style)
+            </button>
+
             <button
               type="button"
               onClick={() => setShowJson((v) => !v)}
@@ -100,11 +196,20 @@ export default function PortfolioPreview({ result, onReset }) {
 
             <button
               type="button"
-              onClick={handleDownload}
+              onClick={handleDownloadJsonResume}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-800 px-3 py-2 text-xs font-medium text-slate-200 transition-colors cursor-pointer"
+            >
+              {downloadedJson ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <FileJson className="w-3.5 h-3.5" />}
+              {downloadedJson ? 'Exported!' : 'Export resume.json'}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleDownloadHtml}
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-white transition-colors cursor-pointer"
             >
-              {downloaded ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
-              {downloaded ? 'Downloaded!' : 'Download Portfolio (.html)'}
+              {downloadedHtml ? <Check className="w-3.5 h-3.5" /> : <Download className="w-3.5 h-3.5" />}
+              {downloadedHtml ? 'Downloaded!' : 'Download Portfolio (.html)'}
             </button>
 
             <button
@@ -117,6 +222,69 @@ export default function PortfolioPreview({ result, onReset }) {
             </button>
           </div>
         </div>
+
+        {/* Template Gallery Bar */}
+        {showTemplates && (
+          <div className="border-t border-slate-800 bg-slate-950/90 px-4 sm:px-6 py-3">
+            <div className="mx-auto max-w-7xl space-y-2.5">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-semibold text-slate-300">
+                  Template Gallery &amp; Open-Source Design Inspirations
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setShowTemplates(false)}
+                  className="text-slate-400 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {templatesLoading ? (
+                <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  Loading templates...
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 max-h-44 overflow-y-auto pr-1">
+                  {templates.map((tpl) => {
+                    const isActive = designConfig?.inspirationSource === tpl.name;
+                    return (
+                      <button
+                        key={tpl.id}
+                        type="button"
+                        disabled={isApplyingStyle}
+                        onClick={() => handleApplyTemplate({ templateId: tpl.id })}
+                        className={`text-left rounded-xl border p-3 transition-all cursor-pointer disabled:opacity-50 ${
+                          isActive
+                            ? 'border-indigo-500 bg-indigo-500/15'
+                            : 'border-slate-800 bg-slate-900/70 hover:border-slate-700 hover:bg-slate-900'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-xs font-semibold text-white truncate">{tpl.name}</span>
+                          <span
+                            className="h-3 w-3 rounded-full shrink-0 border border-white/20"
+                            style={{ backgroundColor: tpl.styleCues?.accentColor || '#6366f1' }}
+                          />
+                        </div>
+                        <p className="text-[11px] text-slate-400 line-clamp-2">{tpl.description}</p>
+                        <div className="mt-2 flex items-center justify-between text-[10px] text-slate-500">
+                          <span>{tpl.source === 'github' ? 'GitHub Template' : 'Built-in Preset'}</span>
+                          {tpl.stars !== null && (
+                            <span className="inline-flex items-center gap-0.5 text-amber-300/80">
+                              <Star className="w-2.5 h-2.5" />
+                              {tpl.stars}
+                            </span>
+                          )}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Preview Area */}
@@ -159,7 +327,7 @@ export default function PortfolioPreview({ result, onReset }) {
           {showJson && (
             <aside className="hidden lg:flex flex-col w-[400px] shrink-0 rounded-2xl border border-slate-800 bg-slate-900 overflow-hidden h-[calc(100vh-120px)]">
               <div className="h-10 px-4 border-b border-slate-800 flex items-center justify-between">
-                <span className="text-xs font-semibold text-slate-200">Extracted Portfolio JSON</span>
+                <span className="text-xs font-semibold text-slate-200">Extracted Data &amp; Design Config</span>
                 <button
                   type="button"
                   onClick={() => setShowJson(false)}
@@ -169,7 +337,7 @@ export default function PortfolioPreview({ result, onReset }) {
                 </button>
               </div>
               <pre className="flex-1 overflow-auto p-4 text-xs font-mono text-indigo-200 leading-relaxed">
-                {JSON.stringify(data, null, 2)}
+                {JSON.stringify({ designConfig, data }, null, 2)}
               </pre>
             </aside>
           )}

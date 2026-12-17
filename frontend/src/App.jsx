@@ -74,7 +74,7 @@ export default function App() {
   };
 
   if (result) {
-    return <PortfolioPreview result={result} onReset={handleReset} />;
+    return <PortfolioPreview result={result} onUpdateResult={setResult} onReset={handleReset} />;
   }
 
   return (

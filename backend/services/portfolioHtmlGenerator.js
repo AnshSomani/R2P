@@ -1,3 +1,5 @@
+import { validateDesignConfig } from './designConfigValidator.js';
+
 function escapeHtml(str) {
   if (typeof str !== 'string') return '';
   return str
@@ -8,13 +10,29 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+const FONT_STACKS = {
+  'inter-mono': {
+    body: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    heading: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+  },
+  'sora-inter': {
+    body: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    heading: 'Sora, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    mono: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+  },
+  'spacegrotesk-inter': {
+    body: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    heading: '"Space Grotesk", Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    mono: '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace',
+  },
+};
+
 /**
  * Generates a completely self-contained, responsive static HTML portfolio page.
- * Strictly omits any section that has no data.
- * @param {object} data - Normalized portfolio JSON
- * @returns {string} Standalone HTML string
+ * Applies validated designConfig tokens and strictly omits any section with no data.
  */
-export function generatePortfolioHtml(data) {
+export function generatePortfolioHtml(data, rawDesignConfig = null) {
   const {
     name,
     headline,
@@ -26,6 +44,9 @@ export function generatePortfolioHtml(data) {
     projects = [],
     certifications_and_achievements = [],
   } = data;
+
+  const design = validateDesignConfig(rawDesignConfig, null, headline);
+  const fonts = FONT_STACKS[design.fontPairing] || FONT_STACKS['inter-mono'];
 
   const hasAbout = Boolean(about);
   const hasExperience = experience.length > 0;
@@ -44,6 +65,7 @@ export function generatePortfolioHtml(data) {
     hasSkills ? { id: 'skills', label: 'Skills' } : null,
     hasEducation ? { id: 'education', label: 'Education' } : null,
     hasCerts ? { id: 'achievements', label: 'Achievements' } : null,
+    hasContact ? { id: 'contact', label: 'Contact' } : null,
   ].filter(Boolean);
 
   const contactChips = [
@@ -113,11 +135,11 @@ export function generatePortfolioHtml(data) {
         <span class="section-kicker">Selected Work</span>
         <h2>Projects</h2>
       </div>
-      <div class="grid-2">
+      <div class="${design.layoutStyle === 'bento-grid' ? 'bento-grid' : 'grid-2'}">
         ${projects
           .map(
-            (proj) => `
-        <article class="card project-card">
+            (proj, idx) => `
+        <article class="card project-card${design.layoutStyle === 'bento-grid' && idx === 0 ? ' bento-featured' : ''}">
           <div class="card-top">
             <h3>${escapeHtml(proj.title || 'Project')}</h3>
             <div class="project-links">
@@ -224,8 +246,23 @@ export function generatePortfolioHtml(data) {
     </section>`
     : '';
 
+  const contactSectionHtml = hasContact
+    ? `
+    <section id="contact" class="section">
+      <div class="section-header">
+        <span class="section-kicker">Get In Touch</span>
+        <h2>Contact</h2>
+      </div>
+      <div class="card">
+        <div class="chips">${contactChips}</div>
+      </div>
+    </section>`
+    : '';
+
+  const isSplitHero = design.layoutStyle === 'developer-split';
+
   return `<!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="${escapeHtml(design.themeMode)}" data-layout="${escapeHtml(design.layoutStyle)}">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -234,33 +271,41 @@ export function generatePortfolioHtml(data) {
     :root {
       --bg: #0b0f19;
       --bg-elevated: #111827;
-      --bg-card: rgba(17, 24, 39, 0.78);
+      --bg-card: rgba(17, 24, 39, 0.8);
       --border: rgba(148, 163, 184, 0.16);
       --text: #f1f5f9;
       --text-muted: #94a3b8;
-      --accent: #6366f1;
-      --accent-soft: rgba(99, 102, 241, 0.14);
-      --accent-text: #a5b4fc;
+      --accent: ${escapeHtml(design.accentColor)};
+      --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+      --accent-text: color-mix(in srgb, var(--accent) 72%, #ffffff);
       --shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+      --font-body: ${fonts.body};
+      --font-heading: ${fonts.heading};
+      --font-mono: ${fonts.mono};
     }
 
     html[data-theme="light"] {
       --bg: #f8fafc;
       --bg-elevated: #ffffff;
-      --bg-card: rgba(255, 255, 255, 0.92);
-      --border: rgba(15, 23, 42, 0.1);
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --border: rgba(15, 23, 42, 0.11);
       --text: #0f172a;
       --text-muted: #475569;
-      --accent: #4f46e5;
-      --accent-soft: rgba(79, 70, 229, 0.09);
-      --accent-text: #4338ca;
-      --shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.12);
+      --accent: ${escapeHtml(design.accentColor)};
+      --accent-soft: color-mix(in srgb, var(--accent) 11%, transparent);
+      --accent-text: color-mix(in srgb, var(--accent) 82%, #000000);
+      --shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.12);
+    }
+
+    html[data-layout="minimal-clean"] .card {
+      box-shadow: none;
+      border-radius: 10px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html { scroll-behavior: smooth; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      font-family: var(--font-body);
       background: var(--bg);
       color: var(--text);
       line-height: 1.65;
@@ -268,18 +313,21 @@ export function generatePortfolioHtml(data) {
       transition: background 0.25s ease, color 0.25s ease;
     }
 
+    h1, h2, h3 { font-family: var(--font-heading); }
+
     .bg-glow {
       position: fixed;
       inset: 0;
       pointer-events: none;
       z-index: -1;
       background:
-        radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.14), transparent 40%),
-        radial-gradient(circle at 85% 25%, rgba(16, 185, 129, 0.08), transparent 35%);
+        radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 42%),
+        radial-gradient(circle at 85% 25%, rgba(16, 185, 129, 0.07), transparent 36%);
     }
+    html[data-layout="minimal-clean"] .bg-glow { display: none; }
 
     .container {
-      max-width: 1020px;
+      max-width: 1040px;
       margin: 0 auto;
       padding: 0 24px;
     }
@@ -290,7 +338,7 @@ export function generatePortfolioHtml(data) {
       top: 0;
       z-index: 40;
       backdrop-filter: blur(14px);
-      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
       border-bottom: 1px solid var(--border);
     }
     .nav-inner {
@@ -310,10 +358,10 @@ export function generatePortfolioHtml(data) {
     .nav-links {
       display: flex;
       align-items: center;
-      gap: 20px;
+      gap: 18px;
     }
     .nav-link {
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 500;
       color: var(--text-muted);
       text-decoration: none;
@@ -340,11 +388,18 @@ export function generatePortfolioHtml(data) {
       border-bottom: 1px solid var(--border);
       scroll-margin-top: 80px;
     }
+    .hero-split {
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+    }
     .hero-eyebrow {
       display: inline-block;
-      font-size: 0.8rem;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
       font-weight: 600;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--accent-text);
       background: var(--accent-soft);
@@ -363,13 +418,28 @@ export function generatePortfolioHtml(data) {
       font-size: clamp(1.1rem, 2.2vw, 1.4rem);
       font-weight: 500;
       color: var(--text-muted);
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
     .hero-about {
       max-width: 72ch;
-      font-size: 1.03rem;
+      font-size: 1.02rem;
       color: var(--text-muted);
-      margin-bottom: 28px;
+      margin-bottom: 26px;
+    }
+    .split-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+    .split-panel-title {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent-text);
+      margin-bottom: 12px;
     }
     .chips {
       display: flex;
@@ -386,7 +456,7 @@ export function generatePortfolioHtml(data) {
       background: var(--bg-card);
       color: var(--text);
       text-decoration: none;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       transition: border-color 0.15s ease, transform 0.15s ease;
     }
     a.chip:hover { border-color: var(--accent); transform: translateY(-1px); }
@@ -407,7 +477,8 @@ export function generatePortfolioHtml(data) {
     .section-header { margin-bottom: 28px; }
     .section-kicker {
       display: block;
-      font-size: 0.76rem;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.1em;
@@ -424,6 +495,14 @@ export function generatePortfolioHtml(data) {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 20px;
+    }
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+    .bento-featured {
+      grid-column: span 2;
     }
     .skills-grid {
       display: grid;
@@ -445,7 +524,7 @@ export function generatePortfolioHtml(data) {
       transition: border-color 0.2s ease, transform 0.2s ease;
     }
     .card:hover {
-      border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+      border-color: color-mix(in srgb, var(--accent) 48%, var(--border));
       transform: translateY(-2px);
     }
     .card-top {
@@ -540,9 +619,11 @@ export function generatePortfolioHtml(data) {
       to { opacity: 1; transform: translateY(0); }
     }
 
-    @media (max-width: 680px) {
+    @media (max-width: 760px) {
       .nav-links { display: none; }
       .hero { padding: 48px 0 36px; }
+      .hero-split { grid-template-columns: 1fr; }
+      .bento-featured { grid-column: span 1; }
       .card-top { flex-direction: column; }
     }
   </style>
@@ -561,11 +642,23 @@ export function generatePortfolioHtml(data) {
 
   <main class="container">
     <section id="${hasAbout ? 'about' : 'intro'}" class="hero">
-      <span class="hero-eyebrow">Portfolio</span>
-      <h1>${escapeHtml(name)}</h1>
-      ${headline ? `<p class="hero-headline">${escapeHtml(headline)}</p>` : ''}
-      ${about ? `<p class="hero-about">${escapeHtml(about)}</p>` : ''}
-      ${hasContact ? `<div class="chips">${contactChips}</div>` : ''}
+      <div class="${isSplitHero ? 'hero-split' : ''}">
+        <div>
+          <span class="hero-eyebrow">${escapeHtml(design.heroTagline)}</span>
+          <h1>${escapeHtml(name)}</h1>
+          ${headline ? `<p class="hero-headline">${escapeHtml(headline)}</p>` : ''}
+          ${about ? `<p class="hero-about">${escapeHtml(about)}</p>` : ''}
+          ${!isSplitHero && hasContact ? `<div class="chips">${contactChips}</div>` : ''}
+        </div>
+        ${
+          isSplitHero && hasContact
+            ? `<aside class="split-panel">
+            <div class="split-panel-title">Connect</div>
+            <div class="chips">${contactChips}</div>
+          </aside>`
+            : ''
+        }
+      </div>
     </section>
 
     ${experienceHtml}
@@ -573,11 +666,12 @@ export function generatePortfolioHtml(data) {
     ${skillsHtml}
     ${educationHtml}
     ${certsHtml}
+    ${contactSectionHtml}
   </main>
 
   <footer>
     <div class="container">
-      <p>&copy; ${new Date().getFullYear()} ${escapeHtml(name)}. Built with Resume2Portfolio.</p>
+      <p>&copy; ${new Date().getFullYear()} ${escapeHtml(name)}. Built with Resume2Portfolio &bull; Style inspired by ${escapeHtml(design.inspirationSource)}.</p>
     </div>
   </footer>
 
@@ -585,10 +679,6 @@ export function generatePortfolioHtml(data) {
     (function () {
       const root = document.documentElement;
       const btn = document.getElementById('themeToggle');
-      const saved = localStorage.getItem('r2p-theme');
-      if (saved === 'light' || saved === 'dark') {
-        root.setAttribute('data-theme', saved);
-      }
       function syncLabel() {
         const isDark = root.getAttribute('data-theme') !== 'light';
         btn.textContent = isDark ? 'Light Mode' : 'Dark Mode';
@@ -597,7 +687,6 @@ export function generatePortfolioHtml(data) {
       btn.addEventListener('click', function () {
         const next = root.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
         root.setAttribute('data-theme', next);
-        localStorage.setItem('r2p-theme', next);
         syncLabel();
       });
 

@@ -1,5 +1,31 @@
 import { GoogleGenerativeAI, SchemaType } from '@google/generative-ai';
 import { normalizePortfolioData } from './schemaNormalizer.js';
+import { validateDesignConfig } from './designConfigValidator.js';
+
+const DESIGN_CONFIG_SCHEMA = {
+  type: SchemaType.OBJECT,
+  properties: {
+    themeMode: { type: SchemaType.STRING, description: 'Must be "dark" or "light"' },
+    accentColor: { type: SchemaType.STRING, description: 'High-contrast 6-digit hex color like #6366f1' },
+    layoutStyle: {
+      type: SchemaType.STRING,
+      description: 'Must be one of: "modern-dark", "minimal-clean", "developer-split", "bento-grid"',
+    },
+    fontPairing: {
+      type: SchemaType.STRING,
+      description: 'Must be one of: "inter-mono", "sora-inter", "spacegrotesk-inter"',
+    },
+    heroTagline: {
+      type: SchemaType.STRING,
+      description: 'Short, crisp tagline grounded in the candidate resume (max 90 chars)',
+    },
+    inspirationSource: {
+      type: SchemaType.STRING,
+      description: 'Exact name of the inspiration template',
+    },
+  },
+  required: ['themeMode', 'accentColor', 'layoutStyle', 'fontPairing', 'heroTagline', 'inspirationSource'],
+};
 
 const RESUME_SCHEMA = {
   type: SchemaType.OBJECT,
@@ -97,6 +123,7 @@ const RESUME_SCHEMA = {
         required: ['title', 'issuer', 'date'],
       },
     },
+    designConfig: DESIGN_CONFIG_SCHEMA,
   },
   required: [
     'name',
@@ -108,33 +135,52 @@ const RESUME_SCHEMA = {
     'skills',
     'projects',
     'certifications_and_achievements',
+    'designConfig',
   ],
 };
 
+function parseGeminiJson(rawText) {
+  const cleaned = (rawText || '')
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+  return JSON.parse(cleaned);
+}
+
 /**
- * Extracts structured portfolio JSON from resume text using Google Gemini 2.5 Flash.
- * @param {string} resumeText
- * @param {string} apiKey
+ * Extracts structured portfolio JSON + safe AI designConfig from resume text using Gemini 3.5 Flash Lite.
  */
-export async function extractWithGemini(resumeText, apiKey) {
+export async function extractWithGemini(resumeText, apiKey, inspirationTemplate = null) {
   const genAI = new GoogleGenerativeAI(apiKey);
   const model = genAI.getGenerativeModel({
     model: 'gemini-3.5-flash-lite',
     generationConfig: {
       responseMimeType: 'application/json',
       responseSchema: RESUME_SCHEMA,
-      temperature: 0.1,
+      temperature: 0.15,
     },
   });
 
-  const prompt = `You are a precise resume parser. Extract structured portfolio information from the resume text below.
+  const templateCueText = inspirationTemplate
+    ? `DESIGN INSPIRATION TEMPLATE METADATA (use ONLY as aesthetic cues for designConfig):
+- Name: ${inspirationTemplate.name}
+- Description: ${inspirationTemplate.description}
+- Suggested Mood: ${inspirationTemplate.styleCues?.mood || 'modern developer'}
+- Suggested Theme: ${inspirationTemplate.styleCues?.themeMode || 'dark'}
+- Suggested Layout: ${inspirationTemplate.styleCues?.layoutStyle || 'modern-dark'}
+- Suggested Accent: ${inspirationTemplate.styleCues?.accentColor || '#6366f1'}`
+    : `DESIGN INSPIRATION: Clean, modern developer portfolio.`;
+
+  const prompt = `You are a precise resume parser and UI design director. Extract structured portfolio information from the resume text below, and generate a cohesive designConfig inspired by the template metadata.
 
 STRICT RULES:
 1. Only extract facts explicitly present in the resume text. NEVER invent, assume, or hallucinate any detail, metric, link, date, or skill.
 2. If a field or section is not present in the resume, return an empty string "" for string fields or an empty array [] for list fields.
-3. For "headline", use the candidate's stated title/role if present, or a concise factual role derived from their primary experience (e.g., "Full Stack Developer").
+3. For "headline", use the candidate's stated title/role if present, or a concise factual role derived from their primary experience.
 4. For "about", extract their summary/objective if present, or write a concise 2-sentence factual summary based strictly on the resume.
-5. Preserve bullet highlights faithfully without fabricating numbers.
+5. For "designConfig", pick a high-contrast hex accentColor, themeMode ("dark" or "light"), layoutStyle ("modern-dark", "minimal-clean", "developer-split", or "bento-grid"), fontPairing ("inter-mono", "sora-inter", or "spacegrotesk-inter"), a factual heroTagline (max 80 chars), and set inspirationSource to "${inspirationTemplate?.name || 'Modern Dark'}".
+
+${templateCueText}
 
 RESUME TEXT:
 """
@@ -142,11 +188,38 @@ ${resumeText}
 """`;
 
   const result = await model.generateContent(prompt);
-  const rawText = result.response.text() || '';
-  const cleanedJson = rawText
-    .replace(/^```(?:json)?\s*/i, '')
-    .replace(/\s*```$/i, '')
-    .trim();
-  const parsed = JSON.parse(cleanedJson);
-  return normalizePortfolioData(parsed);
+  const parsed = parseGeminiJson(result.response.text());
+  const data = normalizePortfolioData(parsed);
+  const designConfig = validateDesignConfig(parsed.designConfig, inspirationTemplate, data.headline);
+
+  return { data, designConfig };
+}
+
+/**
+ * Generates only a fresh designConfig inspired by a template for already-parsed resume data.
+ */
+export async function generateDesignInspirationWithGemini(data, inspirationTemplate, apiKey) {
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({
+    model: 'gemini-3.5-flash-lite',
+    generationConfig: {
+      responseMimeType: 'application/json',
+      responseSchema: DESIGN_CONFIG_SCHEMA,
+      temperature: 0.4,
+    },
+  });
+
+  const prompt = `Generate a safe, high-contrast portfolio designConfig for ${data?.name || 'this developer'} (${data?.headline || 'Software Engineer'}) inspired by:
+- Template Name: ${inspirationTemplate.name}
+- Description: ${inspirationTemplate.description}
+- Mood: ${inspirationTemplate.styleCues?.mood || 'modern'}
+- Preferred Theme: ${inspirationTemplate.styleCues?.themeMode || 'dark'}
+- Preferred Layout: ${inspirationTemplate.styleCues?.layoutStyle || 'modern-dark'}
+- Preferred Accent: ${inspirationTemplate.styleCues?.accentColor || '#6366f1'}
+
+Return valid values for themeMode ("dark"|"light"), accentColor (6-digit hex), layoutStyle ("modern-dark"|"minimal-clean"|"developer-split"|"bento-grid"), fontPairing ("inter-mono"|"sora-inter"|"spacegrotesk-inter"), heroTagline (short factual tagline), and inspirationSource ("${inspirationTemplate.name}").`;
+
+  const result = await model.generateContent(prompt);
+  const parsed = parseGeminiJson(result.response.text());
+  return validateDesignConfig(parsed, inspirationTemplate, data?.headline);
 }

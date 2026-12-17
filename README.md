@@ -68,6 +68,10 @@
 3. **Graceful Omission & Standalone HTML Export:**
    - `schemaNormalizer.js` removes blank entries and normalizes URLs.
    - `portfolioHtmlGenerator.js` dynamically omits any empty section—along with its navbar link—and outputs a single-file static `.html` document with embedded CSS, responsive layout, and a built-in Dark/Light theme toggle.
+4. **Public Template Gallery, Safe AI Design Inspiration & JSON Resume Export:**
+   - `templateService.js` fetches curated open-source HTML portfolio templates from the **GitHub REST API** (cached in-memory for 1 hour) and pairs them with 4 built-in presets (**Modern Dark**, **Minimal Clean**, **Developer Split**, **Bento Grid**) as an instant offline fallback.
+   - Only safe template metadata/style cues are passed to Gemini to generate a `designConfig` (`themeMode`, `accentColor`, `layoutStyle`, `fontPairing`, `heroTagline`, `inspirationSource`), which is strictly validated by `designConfigValidator.js` against allowlists and hex regexes so untrusted third-party HTML/JS is never executed.
+   - Users can switch templates, click **"Surprise Me (AI Style)"** via `POST /api/render-portfolio` without re-uploading their PDF, or export a standard **`resume.json`** (`jsonResumeConverter.js`) compatible with `registry.jsonresume.org` themes.
 
 ---
 
@@ -165,5 +169,8 @@ cp .env.example backend/.env
 
 ### API Endpoints
 - `GET /api/health` — Returns `{ status: "ok", geminiConfigured: boolean }`.
-- `POST /api/parse-resume` — Accepts `multipart/form-data` with field `resume` (`.pdf` only, max 10 MB). Returns `{ data, html, meta }`.
-- `POST /api/sample-resume` — Parses `/sample-data/akhil_sharma_sample_resume.pdf` and returns `{ data, html, meta }`.
+- `GET /api/templates` — Returns `{ templates, cached, source }` from the GitHub REST API (1-hour cache) + built-in presets.
+- `GET /api/templates/:id` — Returns `{ template }` metadata for a specific template ID.
+- `POST /api/parse-resume` — Accepts `multipart/form-data` with field `resume` (`.pdf` only, max 10 MB). Returns `{ data, designConfig, html, jsonResume, meta }`.
+- `POST /api/sample-resume` — Parses `/sample-data/akhil_sharma_sample_resume.pdf` and returns `{ data, designConfig, html, jsonResume, meta }`.
+- `POST /api/render-portfolio` — Re-renders `{ designConfig, html, jsonResume }` for existing parsed `data` using a selected `templateId` or `surpriseMe: true`.
