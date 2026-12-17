@@ -55,7 +55,10 @@ function formatGeminiWarning(err) {
   if (err?.status === 429) {
     return 'Gemini API rate limit or quota exceeded; used built-in heuristic parser instead.';
   }
-  return `Gemini API error${status}: ${reason.slice(0, 140)} — used built-in heuristic parser instead.`;
+  if (err?.status === 503 || /high demand|unavailable/i.test(reason)) {
+    return 'Gemini API is temporarily experiencing high demand (503); used built-in heuristic parser instead.';
+  }
+  return `Gemini API unavailable${status}; used built-in heuristic parser instead.`;
 }
 
 async function processResumeBuffer(buffer) {
@@ -73,7 +76,7 @@ async function processResumeBuffer(buffer) {
       const geminiResult = await extractWithGemini(text, apiKey, inspirationTemplate);
       data = geminiResult.data;
       designConfig = geminiResult.designConfig;
-      extractionMethod = 'gemini-3.5-flash-lite';
+      extractionMethod = geminiResult.modelUsed || 'gemini-2.5-flash';
     } catch (err) {
       const status = err?.status ? ` (${err.status})` : '';
       console.warn(`[Gemini Fallback] Gemini extraction failed${status}:`, err?.message || err);

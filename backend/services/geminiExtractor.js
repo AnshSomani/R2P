@@ -147,19 +147,34 @@ function parseGeminiJson(rawText) {
   return JSON.parse(cleaned);
 }
 
+const GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-2.5-flash'];
+
+async function generateWithModelFallback(genAI, prompt, schema, temperature = 0.15) {
+  let lastError = null;
+  for (const modelName of GEMINI_MODELS) {
+    try {
+      const model = genAI.getGenerativeModel({
+        model: modelName,
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: schema,
+          temperature,
+        },
+      });
+      const result = await model.generateContent(prompt, { timeout: 10000 });
+      return { text: result.response.text(), modelUsed: modelName };
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('All Gemini models failed.');
+}
+
 /**
- * Extracts structured portfolio JSON + safe AI designConfig from resume text using Gemini 3.5 Flash Lite.
+ * Extracts structured portfolio JSON + safe AI designConfig from resume text using Gemini.
  */
 export async function extractWithGemini(resumeText, apiKey, inspirationTemplate = null) {
   const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: RESUME_SCHEMA,
-      temperature: 0.15,
-    },
-  });
 
   const templateCueText = inspirationTemplate
     ? `DESIGN INSPIRATION TEMPLATE METADATA (use ONLY as aesthetic cues for designConfig):
@@ -187,12 +202,12 @@ RESUME TEXT:
 ${resumeText}
 """`;
 
-  const result = await model.generateContent(prompt);
-  const parsed = parseGeminiJson(result.response.text());
+  const { text, modelUsed } = await generateWithModelFallback(genAI, prompt, RESUME_SCHEMA, 0.15);
+  const parsed = parseGeminiJson(text);
   const data = normalizePortfolioData(parsed);
   const designConfig = validateDesignConfig(parsed.designConfig, inspirationTemplate, data.headline);
 
-  return { data, designConfig };
+  return { data, designConfig, modelUsed };
 }
 
 /**
@@ -200,14 +215,6 @@ ${resumeText}
  */
 export async function generateDesignInspirationWithGemini(data, inspirationTemplate, apiKey) {
   const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({
-    model: 'gemini-3.5-flash-lite',
-    generationConfig: {
-      responseMimeType: 'application/json',
-      responseSchema: DESIGN_CONFIG_SCHEMA,
-      temperature: 0.4,
-    },
-  });
 
   const prompt = `Generate a safe, high-contrast portfolio designConfig for ${data?.name || 'this developer'} (${data?.headline || 'Software Engineer'}) inspired by:
 - Template Name: ${inspirationTemplate.name}
@@ -219,7 +226,7 @@ export async function generateDesignInspirationWithGemini(data, inspirationTempl
 
 Return valid values for themeMode ("dark"|"light"), accentColor (6-digit hex), layoutStyle ("modern-dark"|"minimal-clean"|"developer-split"|"bento-grid"), fontPairing ("inter-mono"|"sora-inter"|"spacegrotesk-inter"), heroTagline (short factual tagline), and inspirationSource ("${inspirationTemplate.name}").`;
 
-  const result = await model.generateContent(prompt);
-  const parsed = parseGeminiJson(result.response.text());
+  const { text } = await generateWithModelFallback(genAI, prompt, DESIGN_CONFIG_SCHEMA, 0.4);
+  const parsed = parseGeminiJson(text);
   return validateDesignConfig(parsed, inspirationTemplate, data?.headline);
 }

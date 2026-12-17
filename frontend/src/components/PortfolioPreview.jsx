@@ -61,12 +61,12 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
       });
       const payload = await res.json();
       if (res.ok && payload.html) {
-        onUpdateResult({
-          ...result,
+        onUpdateResult((prev) => ({
+          ...prev,
           html: payload.html,
-          designConfig: payload.designConfig,
+          designConfig: { ...payload.designConfig },
           jsonResume: payload.jsonResume,
-        });
+        }));
       }
     } finally {
       setIsApplyingStyle(false);
@@ -245,7 +245,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
                   Loading templates...
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5 max-h-44 overflow-y-auto pr-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 max-h-48 overflow-y-auto px-1 py-1">
                   {templates.map((tpl) => {
                     const isActive = designConfig?.inspirationSource === tpl.name;
                     return (
@@ -316,6 +316,7 @@ export default function PortfolioPreview({ result, onUpdateResult, onReset }) {
             </div>
 
             <iframe
+              key={`${designConfig?.inspirationSource || 'default'}-${designConfig?.layoutStyle || 'modern-dark'}-${designConfig?.accentColor || '#6366f1'}-${designConfig?.themeMode || 'dark'}`}
               title="Generated Portfolio Preview"
               srcDoc={html}
               className="w-full flex-1 bg-slate-950 border-0"

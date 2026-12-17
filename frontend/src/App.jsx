@@ -27,8 +27,12 @@ export default function App() {
     setIsProcessing(true);
     startStepAnimation();
 
+    const controller = new AbortController();
+    const requestTimeout = setTimeout(() => controller.abort(), 25000);
+
     try {
-      const response = await fetchFn();
+      const response = await fetchFn(controller.signal);
+      clearTimeout(requestTimeout);
       const payload = await response.json();
 
       if (!response.ok) {
@@ -42,27 +46,34 @@ export default function App() {
         setIsProcessing(false);
       }, 250);
     } catch (err) {
+      clearTimeout(requestTimeout);
       clearTimers();
       setIsProcessing(false);
-      setError(err.message || 'An unexpected error occurred while processing the resume.');
+      setError(
+        err.name === 'AbortError'
+          ? 'Request timed out. Please try again.'
+          : err.message || 'An unexpected error occurred while processing the resume.'
+      );
     }
   };
 
   const handleFileSelect = (file) => {
     const formData = new FormData();
     formData.append('resume', file);
-    handleRequest(() =>
+    handleRequest((signal) =>
       fetch('/api/parse-resume', {
         method: 'POST',
         body: formData,
+        signal,
       })
     );
   };
 
   const handleTrySample = () => {
-    handleRequest(() =>
+    handleRequest((signal) =>
       fetch('/api/sample-resume', {
         method: 'POST',
+        signal,
       })
     );
   };
