@@ -1,8 +1,8 @@
-# Resume2Portfolio
+# Resume2Portfolio (R2P)
 
 > **Transform any PDF resume into a responsive, standalone developer portfolio website with zero manual data entry.**
 
-**Resume2Portfolio** is a full-stack web application that takes an uploaded PDF resume, extracts raw text in-memory, maps it into a strict JSON profile schema using **Google Gemini Flash (`gemini-flash-lite-latest` / `gemini-3-flash-preview` / `gemini-2.5-flash`)** (with a built-in deterministic regex/heuristic fallback parser when no API key is configured), renders a live desktop/mobile preview, and exports a completely self-contained `.html` portfolio ready to host anywhere.
+**Resume2Portfolio** takes an uploaded PDF resume, extracts raw text and embedded PDF hyperlink annotations in-memory, structures the candidate's profile using **Google Gemini** (with a hardened offline heuristic/regex fallback parser when no API key is configured), pairs it with a **Template Gallery & AI Design Inspiration** system, and exports both a self-contained static `.html` portfolio and a standard `resume.json` file.
 
 ---
 
@@ -22,14 +22,37 @@
 
 ---
 
+## Key Features
+
+- **Zero-Entry PDF Parsing & Embedded Hyperlink Extraction:**
+  - Validates `.pdf` file type, `%PDF-` magic header, and size (max 10 MB) with clear errors for empty, corrupted, or image-only PDFs.
+  - Uses coordinate-aware `pdfjs-dist` (`page.getTextContent()` + `page.getAnnotations()`) to prevent word concatenation and extract hidden PDF `Link` annotations (GitHub repos, live project demos, LinkedIn, personal websites, `mailto:` emails, and certificate verification URLs) rendered as clickable links.
+- **Structured AI Extraction + Hardened Offline Fallback:**
+  - Uses `@google/generative-ai` with strict JSON `responseSchema` across an active Gemini Flash fallback chain (`gemini-flash-lite-latest` → `gemini-3-flash-preview` → `gemini-3.1-flash-lite-preview`, 15s per-model timeout) and strips markdown fences before parsing.
+  - Includes a deterministic regex/heuristic fallback parser (`fallbackExtractor.js`) that merges wrapped continuation lines, filters standalone sub-headers/link labels, and maps extracted hyperlinks cleanly when `GEMINI_API_KEY` is omitted or unavailable.
+- **Graceful Omission Rule:**
+  - Any section missing from the uploaded resume (e.g., Experience, Projects, Certifications) is completely hidden from both the page body and the navbar—no empty placeholders or fabricated data.
+- **Template Gallery & Safe AI Design Inspiration:**
+  - Fetches curated open-source HTML portfolio templates from the **GitHub REST API** (`api.github.com`, cached in-memory for 1 hour) alongside 4 built-in presets (**Modern Dark**, **Minimal Clean**, **Developer Split**, **Bento Grid**).
+  - Passes only safe template metadata/style cues to Gemini to generate a `designConfig` (`themeMode`, `accentColor`, `layoutStyle`, `fontPairing`, `heroTagline`, `inspirationSource`), strictly validated by `designConfigValidator.js` against allowlists and 6-digit hex regexes.
+  - Supports instant template switching and **"Surprise Me (AI Style)"** via `POST /api/render-portfolio` without re-uploading the PDF.
+- **Responsive Preview, Smooth Navigation & Dual Exports:**
+  - Live **Desktop / Mobile** preview with a Light/Dark theme toggle, `scroll-margin-top` offset, and smooth anchor scrolling across `#about`, `#experience`, `#projects`, `#skills`, `#education`, `#achievements`, and `#contact`.
+  - One-click **Download Portfolio (.html)** (zero external CSS/JS dependencies) and **Export `resume.json`** (standard JSON Resume schema compatible with `registry.jsonresume.org` themes).
+- **Synthetic Sample Resume:**
+  - Includes a one-click **"Try with Sample Resume"** flow powered by `/sample-data/akhil_sharma_sample_resume.pdf` (100% synthetic, anonymized **Akhil Sharma** profile).
+
+---
+
 ## Technology Stack
 
-| Layer | Technologies |
+| Layer | Technologies & Implementation Details |
 | :--- | :--- |
-| **Frontend** | React 19, Vite 6, Tailwind CSS v4, Lucide Icons (`lucide-react`) |
-| **Backend** | Node.js, Express 4, Multer (in-memory upload), `cors`, `dotenv` |
-| **PDF Parsing** | `pdf-parse` (primary) + `pdfjs-dist` (automatic fallback for modern compressed XRef PDFs) |
-| **AI & Fallback Extraction** | `@google/generative-ai` (Gemini Flash (`gemini-flash-lite-latest` / `gemini-3-flash-preview` / `gemini-2.5-flash`) with Structured JSON Outputs) + deterministic regex/heuristic fallback parser |
+| **Frontend** | React 19, Vite 6, Tailwind CSS v4, Lucide Icons (`lucide-react`), `AbortController` 25s request timeout, dynamic `<iframe>` key re-rendering |
+| **Backend** | Node.js, Express 4, Multer (in-memory 10 MB PDF upload), `cors`, `dotenv` |
+| **PDF & Link Extraction** | `pdfjs-dist` (coordinate-aware spacing + `getAnnotations()` for embedded `Link` URIs) + `pdf-parse` fallback |
+| **AI & Fallback Extraction** | `@google/generative-ai` (`gemini-flash-lite-latest`, `gemini-3-flash-preview`, `gemini-3.1-flash-lite-preview` with `responseSchema`) + `fallbackExtractor.js` |
+| **Templates & Standards** | GitHub REST API (`1h` in-memory cache) + 4 built-in presets, `designConfigValidator.js`, `jsonResumeConverter.js` |
 | **Sample Data** | `pdfkit` (`backend/scripts/generateSamplePdf.js`) |
 
 ---
@@ -40,41 +63,26 @@
   PDF Upload (React + Vite)
          │
          ▼  POST /api/parse-resume (multipart/form-data)
-  PDF Text Extraction (backend/services/pdfExtractor.js)
-    ├─ Primary: pdf-parse
-    └─ Fallback: pdfjs-dist (for modern compressed XRef streams)
+  PDF Text & Link Extraction (backend/services/pdfExtractor.js)
+    ├─ Primary: pdfjs-dist (coordinate-aware text + Link annotations)
+    └─ Fallback: pdf-parse
          │
          ▼
-  Structured Profile Extraction
-    ├─ GEMINI_API_KEY set? ──▶ Gemini Flash (Structured JSON Schema)
-    └─ No API key / error  ──▶ Heuristic & Regex Fallback Parser
+  Structured Profile & Style Extraction
+    ├─ GEMINI_API_KEY set? ──▶ Gemini Flash chain (Resume JSON + designConfig)
+    └─ No API key / error  ──▶ Heuristic Fallback Parser + Template styleCues
          │
          ▼
-  Schema Normalization (backend/services/schemaNormalizer.js)
-    └─ Strips empty fields, deduplicates tags, normalizes URLs
+  Normalization & Validation
+    ├─ schemaNormalizer.js     ──▶ Strips empty fields, normalizes URLs
+    └─ designConfigValidator.js ──▶ Allowlist & hex-color validation
          │
          ▼
-  Static Portfolio Generator (backend/services/portfolioHtmlGenerator.js)
-    ├─ Graceful Omission: hides any empty section & its navbar link
-    └─ Self-contained HTML + CSS + Light/Dark Theme Toggle
-         │
-         ▼
-  Live Preview (Desktop / Mobile Toggle) + One-Click .html Download
+  Output & Live Preview
+    ├─ portfolioHtmlGenerator.js ──▶ Self-contained .html (Graceful Omission)
+    ├─ jsonResumeConverter.js    ──▶ Standard resume.json export
+    └─ PortfolioPreview.jsx      ──▶ Desktop/Mobile toggle, Templates, Surprise Me
 ```
-
-1. **PDF Upload & Text Extraction Pipeline:**
-   - The frontend validates `.pdf` file type and size (max 10 MB) before sending `multipart/form-data` to `POST /api/parse-resume`.
-   - The backend verifies the `%PDF-` magic header, extracts text in-memory with `pdf-parse` (falling back to `pdfjs-dist` if needed), and returns clear errors for empty, corrupted, or image-only PDFs.
-2. **Structured JSON Profile Mapping & Fallback Mode:**
-   - When `GEMINI_API_KEY` is configured, Gemini Flash (`gemini-flash-lite-latest` / `gemini-3-flash-preview` / `gemini-2.5-flash`) is called with `responseMimeType: "application/json"` and a strict `responseSchema` (`name`, `headline`, `about`, `contact`, `education`, `experience`, `skills`, `projects`, `certifications_and_achievements`) and instructed never to invent or hallucinate details.
-   - If `GEMINI_API_KEY` is omitted or an API call fails, `fallbackExtractor.js` parses sections, dates, contact links, skills, projects, and bullet highlights deterministically so the app works out-of-the-box.
-3. **Graceful Omission & Standalone HTML Export:**
-   - `schemaNormalizer.js` removes blank entries and normalizes URLs.
-   - `portfolioHtmlGenerator.js` dynamically omits any empty section—along with its navbar link—and outputs a single-file static `.html` document with embedded CSS, responsive layout, and a built-in Dark/Light theme toggle.
-4. **Public Template Gallery, Safe AI Design Inspiration & JSON Resume Export:**
-   - `templateService.js` fetches curated open-source HTML portfolio templates from the **GitHub REST API** (cached in-memory for 1 hour) and pairs them with 4 built-in presets (**Modern Dark**, **Minimal Clean**, **Developer Split**, **Bento Grid**) as an instant offline fallback.
-   - Only safe template metadata/style cues are passed to Gemini to generate a `designConfig` (`themeMode`, `accentColor`, `layoutStyle`, `fontPairing`, `heroTagline`, `inspirationSource`), which is strictly validated by `designConfigValidator.js` against allowlists and hex regexes so untrusted third-party HTML/JS is never executed.
-   - Users can switch templates, click **"Surprise Me (AI Style)"** via `POST /api/render-portfolio` without re-uploading their PDF, or export a standard **`resume.json`** (`jsonResumeConverter.js`) compatible with `registry.jsonresume.org` themes.
 
 ---
 
@@ -84,13 +92,13 @@
 R2P/
 ├── backend/
 │   ├── scripts/
-│   │   └── generateSamplePdf.js         # Generates synthetic sample PDF resume
+│   │   └── generateSamplePdf.js         # Generates Akhil Sharma synthetic sample PDF
 │   ├── services/
 │   │   ├── designConfigValidator.js     # Allowlist & hex validator for AI designConfig
 │   │   ├── fallbackExtractor.js         # Deterministic regex/heuristic parser
 │   │   ├── geminiExtractor.js           # Gemini Flash structured JSON & design extractor
 │   │   ├── jsonResumeConverter.js       # Converts parsed data to JSON Resume schema
-│   │   ├── pdfExtractor.js              # pdf-parse + pdfjs-dist text extractor
+│   │   ├── pdfExtractor.js              # pdfjs-dist text + Link annotation extractor
 │   │   ├── portfolioHtmlGenerator.js    # Self-contained static HTML generator
 │   │   ├── schemaNormalizer.js          # Schema sanitizer & URL normalizer
 │   │   └── templateService.js           # GitHub REST API template gallery + presets
@@ -108,7 +116,7 @@ R2P/
 │   ├── package.json
 │   └── vite.config.js
 ├── sample-data/
-│   └── akhil_sharma_sample_resume.pdf    # Synthetic anonymized resume for 1-click testing
+│   └── akhil_sharma_sample_resume.pdf   # Synthetic anonymized resume for 1-click testing
 ├── screenshots/
 │   ├── 01-upload-screen.png
 │   ├── 02-generated-portfolio-top.png
@@ -143,7 +151,18 @@ cd ../frontend
 npm install
 ```
 
-### 3. Start Both Servers
+### 3. Configure Environment Variables (Optional)
+Copy `.env.example` into `backend/.env`:
+```bash
+cp .env.example backend/.env
+```
+
+| Variable | Required | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `GEMINI_API_KEY` | No | *(empty)* | Google Gemini API key. Enables Gemini Flash structured extraction & AI design inspiration. When omitted or unavailable, the backend automatically uses the built-in heuristic fallback parser. |
+| `PORT` | No | `5000` | Port for the Express API server. |
+
+### 4. Start Both Servers
 Open two terminals:
 
 **Terminal 1 — Backend (`http://localhost:5000`):**
@@ -162,19 +181,8 @@ Open `http://localhost:5173` in your browser, upload any `.pdf` resume, or click
 
 ---
 
-## API & Environment Configuration
+## API Endpoints
 
-Copy `.env.example` into `backend/.env`:
-```bash
-cp .env.example backend/.env
-```
-
-| Variable | Required | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `GEMINI_API_KEY` | No | *(empty)* | Google Gemini API key. Enables Gemini Flash (`gemini-flash-lite-latest` / `gemini-3-flash-preview` / `gemini-2.5-flash`) structured JSON extraction. When omitted or invalid, the backend automatically uses the built-in heuristic fallback parser. |
-| `PORT` | No | `5000` | Port for the Express API server. |
-
-### API Endpoints
 - `GET /api/health` — Returns `{ status: "ok", geminiConfigured: boolean }`.
 - `GET /api/templates` — Returns `{ templates, cached, source }` from the GitHub REST API (1-hour cache) + built-in presets.
 - `GET /api/templates/:id` — Returns `{ template }` metadata for a specific template ID.
