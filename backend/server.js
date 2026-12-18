@@ -47,6 +47,9 @@ function getConfiguredApiKey() {
 function formatGeminiWarning(err) {
   const status = err?.status ? ` (${err.status})` : '';
   const reason = err?.message || 'Unknown Gemini API error';
+  if (err?.isTimeout || err?.name === 'AbortError' || /timed out|timeout|budget/i.test(reason)) {
+    return 'Gemini AI request timed out; used built-in heuristic parser instead.';
+  }
   if (err?.status === 403 || /billing|free tier/i.test(reason)) {
     return 'Gemini API returned 403 (free tier unavailable / billing required for this API key); used built-in heuristic parser instead.';
   }
@@ -62,7 +65,21 @@ function formatGeminiWarning(err) {
   return `Gemini API unavailable${status}; used built-in heuristic parser instead.`;
 }
 
-async function processResumeBuffer(buffer) {
+function attachDisconnectAbort(res) {
+  const controller = new AbortController();
+  const onClose = () => {
+    if (!res.writableFinished) {
+      controller.abort();
+    }
+  };
+  res.on('close', onClose);
+  return {
+    signal: controller.signal,
+    cleanup: () => res.off('close', onClose),
+  };
+}
+
+async function processResumeBuffer(buffer, { signal } = {}) {
   const { text, numPages, embeddedLinks } = await extractTextFromPdf(buffer);
   const apiKey = getConfiguredApiKey();
   const inspirationTemplate = await getRandomInspirationTemplate();
@@ -72,13 +89,16 @@ async function processResumeBuffer(buffer) {
   let extractionMethod = 'fallback';
   let warning = null;
 
-  if (apiKey) {
+  if (apiKey && !signal?.aborted) {
     try {
-      const geminiResult = await extractWithGemini(text, apiKey, inspirationTemplate);
+      const geminiResult = await extractWithGemini(text, apiKey, inspirationTemplate, { signal });
       data = geminiResult.data;
       designConfig = geminiResult.designConfig;
-      extractionMethod = geminiResult.modelUsed || 'gemini-2.5-flash';
+      extractionMethod = geminiResult.modelUsed || 'gemini-flash-lite-latest';
     } catch (err) {
+      if (signal?.aborted) {
+        throw err;
+      }
       const status = err?.status ? ` (${err.status})` : '';
       console.warn(`[Gemini Fallback] Gemini extraction failed${status}:`, err?.message || err);
       data = extractWithFallback(text, embeddedLinks);
@@ -87,7 +107,7 @@ async function processResumeBuffer(buffer) {
       warning = formatGeminiWarning(err);
     }
   } else {
-    data = extractWithFallback(text);
+    data = extractWithFallback(text, embeddedLinks);
     designConfig = validateDesignConfig(null, inspirationTemplate, data.headline);
   }
 
@@ -137,6 +157,7 @@ app.get('/api/templates/:id', async (req, res) => {
 });
 
 app.post('/api/render-portfolio', async (req, res) => {
+  const { signal, cleanup } = attachDisconnectAbort(res);
   try {
     const { data: rawData, templateId, surpriseMe, currentInspiration, currentLayoutEngine } = req.body || {};
     if (!rawData || typeof rawData !== 'object') {
@@ -162,15 +183,17 @@ app.post('/api/render-portfolio', async (req, res) => {
     let designConfig;
     const apiKey = getConfiguredApiKey();
 
-    if (surpriseMe && apiKey && template) {
+    if (surpriseMe && apiKey && template && !signal.aborted) {
       try {
-        designConfig = await generateDesignInspirationWithGemini(data, template, apiKey);
+        designConfig = await generateDesignInspirationWithGemini(data, template, apiKey, { signal });
       } catch (_err) {
         designConfig = validateDesignConfig(null, template, data.headline);
       }
     } else {
       designConfig = validateDesignConfig(null, template, data.headline);
     }
+
+    if (signal.aborted || res.writableEnded) return;
 
     // For Surprise Me, override layoutEngine independently (1/8 uniform chance across ALL_LAYOUTS)
     if (randomLayoutOverride) {
@@ -190,7 +213,11 @@ app.post('/api/render-portfolio', async (req, res) => {
       jsonResume,
     });
   } catch (err) {
-    res.status(500).json({ error: `Failed to render portfolio: ${err.message}` });
+    if (!signal.aborted && !res.headersSent) {
+      res.status(500).json({ error: `Failed to render portfolio: ${err.message}` });
+    }
+  } finally {
+    cleanup();
   }
 });
 
@@ -208,11 +235,18 @@ app.post('/api/parse-resume', (req, res) => {
       return res.status(400).json({ error: 'No PDF file uploaded. Please select a .pdf resume.' });
     }
 
+    const { signal, cleanup } = attachDisconnectAbort(res);
     try {
-      const result = await processResumeBuffer(req.file.buffer);
-      return res.json(result);
+      const result = await processResumeBuffer(req.file.buffer, { signal });
+      if (!signal.aborted && !res.headersSent) {
+        return res.json(result);
+      }
     } catch (err) {
-      return res.status(422).json({ error: err.message || 'Failed to parse resume PDF.' });
+      if (!signal.aborted && !res.headersSent) {
+        return res.status(422).json({ error: err.message || 'Failed to parse resume PDF.' });
+      }
+    } finally {
+      cleanup();
     }
   });
 });
@@ -223,25 +257,39 @@ app.post('/api/parse-resume-url', async (req, res) => {
     return res.status(400).json({ error: 'Please provide a Google Drive PDF link.' });
   }
 
+  const { signal, cleanup } = attachDisconnectAbort(res);
   try {
     const buffer = await downloadGoogleDrivePdf(url, MAX_FILE_SIZE_BYTES);
-    const result = await processResumeBuffer(buffer);
-    return res.json(result);
+    const result = await processResumeBuffer(buffer, { signal });
+    if (!signal.aborted && !res.headersSent) {
+      return res.json(result);
+    }
   } catch (err) {
-    return res.status(422).json({ error: err.message || 'Failed to import PDF from Google Drive.' });
+    if (!signal.aborted && !res.headersSent) {
+      return res.status(422).json({ error: err.message || 'Failed to import PDF from Google Drive.' });
+    }
+  } finally {
+    cleanup();
   }
 });
 
 app.post('/api/sample-resume', async (_req, res) => {
+  const { signal, cleanup } = attachDisconnectAbort(res);
   try {
     const samplePath = path.resolve(__dirname, '..', 'sample-data', 'akhil_sharma_sample_resume.pdf');
     const buffer = await fs.readFile(samplePath);
-    const result = await processResumeBuffer(buffer);
-    return res.json(result);
+    const result = await processResumeBuffer(buffer, { signal });
+    if (!signal.aborted && !res.headersSent) {
+      return res.json(result);
+    }
   } catch (err) {
-    return res.status(500).json({
-      error: `Failed to process sample resume: ${err.message}`,
-    });
+    if (!signal.aborted && !res.headersSent) {
+      return res.status(500).json({
+        error: `Failed to process sample resume: ${err.message}`,
+      });
+    }
+  } finally {
+    cleanup();
   }
 });
 

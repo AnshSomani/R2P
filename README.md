@@ -31,7 +31,7 @@
   - Validates `.pdf` file type, `%PDF-` magic header, and size (max 10 MB) with clear errors for empty, corrupted, or image-only PDFs.
   - Uses coordinate-aware `pdfjs-dist` (`page.getTextContent()` + `page.getAnnotations()`) to prevent word concatenation and extract hidden PDF `Link` annotations (GitHub repos, live project demos, LinkedIn, personal websites, `mailto:` emails, and certificate verification URLs) rendered as clickable links.
 - **Structured AI Extraction + Hardened Offline Fallback:**
-  - Uses `@google/generative-ai` with strict JSON `responseSchema` across an active Gemini Flash fallback chain (`gemini-flash-lite-latest` → `gemini-3-flash-preview` → `gemini-3.1-flash-lite-preview`, 15s per-model timeout) and strips markdown fences before parsing.
+  - Uses `@google/generative-ai` with strict JSON `responseSchema` across an active Gemini Flash fallback chain (`gemini-flash-lite-latest` → `gemini-3-flash-preview` → `gemini-3.1-flash-lite-preview`, 18s shared AI budget with a 6s per-model cap) and strips markdown fences before parsing.
   - Includes a deterministic regex/heuristic fallback parser (`fallbackExtractor.js`) that merges wrapped continuation lines, filters standalone sub-headers/link labels, and maps extracted hyperlinks cleanly when `GEMINI_API_KEY` is omitted or unavailable.
 - **Graceful Omission Rule:**
   - Any section missing from the uploaded resume (e.g., Experience, Projects, Certifications) is completely hidden from both the page body and the navbar—no empty placeholders or fabricated data.

@@ -155,10 +155,51 @@ function parseGeminiJson(rawText) {
 }
 
 const GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview'];
+const TOTAL_AI_BUDGET_MS = 18000;
+const PER_MODEL_CAP_MS = 6000;
 
-async function generateWithModelFallback(genAI, prompt, schema, temperature = 0.15) {
+async function generateWithModelFallback(
+  genAI,
+  prompt,
+  schema,
+  temperature = 0.15,
+  { signal, models = GEMINI_MODELS } = {}
+) {
+  const deadline = Date.now() + TOTAL_AI_BUDGET_MS;
   let lastError = null;
-  for (const modelName of GEMINI_MODELS) {
+
+  for (const modelName of models) {
+    if (signal?.aborted) {
+      const abortErr = new Error('Client disconnected; aborted remaining Gemini calls.');
+      abortErr.name = 'AbortError';
+      throw abortErr;
+    }
+
+    const remainingMs = deadline - Date.now();
+    if (remainingMs <= 0) {
+      break;
+    }
+
+    const attemptTimeoutMs = Math.min(PER_MODEL_CAP_MS, remainingMs);
+    const attemptController = new AbortController();
+    let timedOut = false;
+
+    const onParentAbort = () => attemptController.abort();
+    if (signal) {
+      signal.addEventListener('abort', onParentAbort, { once: true });
+    }
+
+    let timerId = null;
+    const timeoutPromise = new Promise((_, reject) => {
+      timerId = setTimeout(() => {
+        timedOut = true;
+        attemptController.abort();
+        const timeoutErr = new Error(`Gemini model ${modelName} timed out after ${attemptTimeoutMs}ms.`);
+        timeoutErr.isTimeout = true;
+        reject(timeoutErr);
+      }, attemptTimeoutMs);
+    });
+
     try {
       const model = genAI.getGenerativeModel({
         model: modelName,
@@ -168,19 +209,45 @@ async function generateWithModelFallback(genAI, prompt, schema, temperature = 0.
           temperature,
         },
       });
-      const result = await model.generateContent(prompt, { timeout: 15000 });
+      const result = await Promise.race([
+        model.generateContent(prompt, {
+          timeout: attemptTimeoutMs,
+          signal: attemptController.signal,
+        }),
+        timeoutPromise,
+      ]);
       return { text: result.response.text(), modelUsed: modelName };
     } catch (err) {
-      lastError = err;
+      if (signal?.aborted && !timedOut) {
+        const abortErr = new Error('Client disconnected; aborted remaining Gemini calls.');
+        abortErr.name = 'AbortError';
+        throw abortErr;
+      }
+      if (timedOut) {
+        const timeoutErr = new Error(`Gemini model ${modelName} timed out after ${attemptTimeoutMs}ms.`);
+        timeoutErr.isTimeout = true;
+        lastError = timeoutErr;
+      } else {
+        lastError = err;
+      }
+    } finally {
+      if (timerId) clearTimeout(timerId);
+      if (signal) signal.removeEventListener('abort', onParentAbort);
     }
   }
-  throw lastError || new Error('All Gemini models failed.');
+
+  if (!lastError) {
+    const budgetErr = new Error('Gemini AI request budget (18000ms) exhausted.');
+    budgetErr.isTimeout = true;
+    throw budgetErr;
+  }
+  throw lastError;
 }
 
 /**
  * Extracts structured portfolio JSON + safe AI designConfig from resume text using Gemini.
  */
-export async function extractWithGemini(resumeText, apiKey, inspirationTemplate = null) {
+export async function extractWithGemini(resumeText, apiKey, inspirationTemplate = null, options = {}) {
   const genAI = new GoogleGenerativeAI(apiKey);
 
   const templateCueText = inspirationTemplate
@@ -210,7 +277,7 @@ RESUME TEXT:
 ${resumeText}
 """`;
 
-  const { text, modelUsed } = await generateWithModelFallback(genAI, prompt, RESUME_SCHEMA, 0.15);
+  const { text, modelUsed } = await generateWithModelFallback(genAI, prompt, RESUME_SCHEMA, 0.15, options);
   const parsed = parseGeminiJson(text);
   const data = normalizePortfolioData(parsed);
   const designConfig = validateDesignConfig(parsed.designConfig, inspirationTemplate, data.headline);
@@ -221,7 +288,7 @@ ${resumeText}
 /**
  * Generates only a fresh designConfig inspired by a template for already-parsed resume data.
  */
-export async function generateDesignInspirationWithGemini(data, inspirationTemplate, apiKey) {
+export async function generateDesignInspirationWithGemini(data, inspirationTemplate, apiKey, options = {}) {
   const genAI = new GoogleGenerativeAI(apiKey);
 
   const prompt = `Generate a safe, high-contrast portfolio designConfig for ${data?.name || 'this developer'} (${data?.headline || 'Software Engineer'}) inspired by:
@@ -234,7 +301,9 @@ export async function generateDesignInspirationWithGemini(data, inspirationTempl
 
 Return valid values for themeMode ("dark"|"light"), accentColor (6-digit hex), layoutStyle ("modern-dark"|"minimal-clean"|"developer-split"|"bento-grid"), fontPairing ("inter-mono"|"sora-inter"|"spacegrotesk-inter"), heroTagline (short factual tagline), and inspirationSource ("${inspirationTemplate.name}").`;
 
-  const { text } = await generateWithModelFallback(genAI, prompt, DESIGN_CONFIG_SCHEMA, 0.4);
+  const { text } = await generateWithModelFallback(genAI, prompt, DESIGN_CONFIG_SCHEMA, 0.4, options);
   const parsed = parseGeminiJson(text);
   return validateDesignConfig(parsed, inspirationTemplate, data?.headline);
 }
+
+export { generateWithModelFallback, TOTAL_AI_BUDGET_MS, PER_MODEL_CAP_MS };
