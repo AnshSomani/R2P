@@ -180,29 +180,11 @@ app.post('/api/render-portfolio', async (req, res) => {
       }
     }
 
-    let designConfig;
-    const apiKey = getConfiguredApiKey();
-
-    if (surpriseMe && apiKey && template && !signal.aborted) {
-      try {
-        designConfig = await generateDesignInspirationWithGemini(data, template, apiKey, { signal });
-      } catch (_err) {
-        designConfig = validateDesignConfig(null, template, data.headline);
-      }
-    } else {
-      designConfig = validateDesignConfig(null, template, data.headline);
-    }
-
-    if (signal.aborted || res.writableEnded) return;
-
-    // For Surprise Me, override layoutEngine independently (1/8 uniform chance across ALL_LAYOUTS)
-    if (randomLayoutOverride) {
-      designConfig = validateDesignConfig(
-        { ...designConfig, layoutEngine: randomLayoutOverride },
-        template,
-        data.headline
-      );
-    }
+    const designConfig = validateDesignConfig(
+      randomLayoutOverride ? { layoutEngine: randomLayoutOverride } : null,
+      template,
+      data.headline
+    );
 
     const html = generatePortfolioHtml(data, designConfig);
     const jsonResume = toJsonResume(data);

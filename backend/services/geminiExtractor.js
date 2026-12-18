@@ -154,7 +154,7 @@ function parseGeminiJson(rawText) {
   return JSON.parse(cleaned);
 }
 
-const GEMINI_MODELS = ['gemini-flash-lite-latest', 'gemini-3-flash-preview', 'gemini-3.1-flash-lite-preview'];
+const GEMINI_MODELS = ['gemini-3.1-flash-lite-preview', 'gemini-3-flash-preview', 'gemini-flash-lite-latest'];
 const TOTAL_AI_BUDGET_MS = 18000;
 const PER_MODEL_CAP_MS = 6000;
 
